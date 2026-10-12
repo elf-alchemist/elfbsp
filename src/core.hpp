@@ -438,49 +438,6 @@ enum class MapFormat
   UDMF,
 };
 
-// Lump order in a map WAD: each map needs a couple of lumps
-// to provide a complete scene geometry description.
-enum lump_order_t
-{
-  LL_LABEL = 0, // A separator name, ExMx or MAPxx
-  LL_THINGS,    // Monsters, items..
-  LL_LINEDEFS,  // LineDefs, from editing
-  LL_SIDEDEFS,  // SideDefs, from editing
-  LL_VERTEXES,  // Vertices, edited and BSP splits generated
-  LL_SEGS,      // LineSegs, from LineDefs split by BSP
-  LL_SSECTORS,  // SubSectors, list of LineSegs
-  LL_NODES,     // BSP nodes
-  LL_SECTORS,   // Sectors, from editing
-  LL_REJECT,    // LUT, sector-sector visibility
-  LL_BLOCKMAP,  // LUT, motion clipping, walls/grid element
-  LL_BEHAVIOR,  // ACS bytecode
-  LL_SCRIPTS,   // ACS source code
-
-  D64_LEAFS = LL_BLOCKMAP + 1, // PSX/N64 hardware rendering
-  D64_LIGHTS,                  // Colored sectors
-  D64_MACROS,                  // BLAM
-  D64_SCRIPTS,                 // BLAM
-
-  LL_TEXTMAP = LL_LABEL + 1, // UDMF geometry
-  LL_ENDMAP,                 // UDMF end marker
-
-  GL_LABEL = 0,
-  GL_VERT,
-  GL_SEGS,
-  GL_SSECT,
-  GL_NODES,
-  GL_PVS,
-
-  LM_LABEL = 0,
-  LM_CELLS,
-  LM_SUN,
-  LM_SURFS,
-  LM_TXCRD,
-  LM_LMAPS,
-};
-
-static constexpr uint32_t MAX_LUMPS_IN_A_LEVEL = 21;
-
 struct MapVertexIntegral
 {
   int16_t x;
@@ -700,6 +657,19 @@ enum class BspFormat : uint8_t
 
   MIN = DoomBSP,
   MAX = XGL3,
+};
+
+enum class GlBspFormat : uint8_t
+{
+  None,
+  V1,
+  V2,
+  V3,
+  V4,
+  V5,
+
+  MIN = V1,
+  MAX = V5,
 };
 
 enum class BlockmapFormat : uint8_t
@@ -1113,6 +1083,7 @@ struct BuildInfo
 
   MapFormat assumed_map_format = MapFormat::Invalid;
   BspFormat bsp_format = BspFormat::XNOD;
+  GlBspFormat glbsp_format = GlBspFormat::V2;
   BlockmapFormat bmap_format = BlockmapFormat::DoomBSP;
   bool fast = false;     // use a faster method to pick nodes
   bool analysis = false; // write out CSV for data analysis and visualization
