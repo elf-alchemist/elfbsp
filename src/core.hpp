@@ -30,9 +30,7 @@
 
 #include <cassert>
 #include <cctype>
-#include <climits>
 #include <cmath>
-#include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -42,6 +40,7 @@
 #include <chrono>
 #include <limits>
 #include <numbers>
+#include <print>
 #include <source_location>
 #include <vector>
 
@@ -71,8 +70,8 @@ constexpr auto LINUX = true;
 
 #endif
 
-constexpr char PATH_SEP_CH = (WINDOWS) ? ';' : ':';
-constexpr char DIR_SEP_CH = (WINDOWS) ? '/' : '\\';
+constexpr char PATH_SEP_CH = WINDOWS ? ';' : ':';
+constexpr char DIR_SEP_CH = WINDOWS ? '/' : '\\';
 
 //
 // The packed attribute forces structures to be packed into the minimum
@@ -101,31 +100,12 @@ constexpr char DIR_SEP_CH = (WINDOWS) ? '/' : '\\';
 constexpr auto ENDIAN_BIG = (std::endian::native == std::endian::big);
 constexpr auto ENDIAN_LITTLE = !ENDIAN_BIG;
 
-template <std::integral T>
-constexpr T byteswap(T value) noexcept
-{
-  static_assert(sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8, "byteswap: only 16/32/64-bit supported");
-
-  if constexpr (sizeof(T) == 2)
-  {
-    return static_cast<T>(__builtin_bswap16(static_cast<uint16_t>(value)));
-  }
-  else if constexpr (sizeof(T) == 4)
-  {
-    return static_cast<T>(__builtin_bswap32(static_cast<uint32_t>(value)));
-  }
-  else
-  {
-    return static_cast<T>(__builtin_bswap64(static_cast<uint64_t>(value)));
-  }
-}
-
 template <typename T>
 constexpr T GetLittleEndian(T value)
 {
   if constexpr (ENDIAN_BIG)
   {
-    return byteswap(value);
+    return std::byteswap(value);
   }
   else
   {
@@ -138,7 +118,7 @@ constexpr T GetBigEndian(T value)
 {
   if constexpr (ENDIAN_LITTLE)
   {
-    return byteswap(value);
+    return std::byteswap(value);
   }
   else
   {
@@ -305,10 +285,8 @@ template <typename... Args>
 void PrintLine(const Log level, std::format_string<Args...> fmt, Args &&...args)
 {
   FILE *const stream = (level == Log::NORMAL) ? stdout : stderr;
-  const std::string str = std::format(fmt, std::forward<Args>(args)...);
-
-  fprintf(stream, "%s\n", str.c_str());
-  fflush(stream);
+  std::println(stream, fmt, std::forward<Args>(args)...);
+  std::fflush(stream);
 }
 
 //
@@ -341,56 +319,6 @@ inline constexpr std::string_view VERSION_INFO = PROJECT_NAME " version " PROJEC
                                                               "Timestamp: " PROJECT_DATE "\n"
                                                               "Revision: " GIT_REV_COUNT "\n"
                                                               "Commit: " GIT_SHORT_HASH "\n";
-
-//------------------------------------------------------------------------
-// MEMORY ALLOCATION
-//------------------------------------------------------------------------
-
-//
-// Allocate memory with error checking.  Zeros the memory.
-//
-template <typename T>
-constexpr T *UtilCalloc(const size_t size)
-{
-  T *ret = static_cast<T *>(calloc(1, size));
-
-  if (!ret) throw std::bad_alloc();
-
-  return ret;
-}
-
-//
-// Reallocate memory with error checking.
-//
-template <typename T>
-constexpr T *UtilRealloc(T *old, const size_t size)
-{
-  T *ret = static_cast<T *>(realloc(old, size));
-
-  if (!ret) throw std::bad_alloc();
-
-  return ret;
-}
-
-//
-// Free the memory with error checking.
-//
-template <typename T>
-constexpr void UtilFree(T *data)
-{
-  if (data == nullptr) throw RuntimeException("Trying to free a nullptr");
-
-  free(data);
-}
-
-//
-// Zero init a chunk of memory
-//
-template <typename T, size_t TSize = sizeof(T)>
-constexpr void UtilZero(T *data)
-{
-  memset(data, 0, TSize);
-}
 
 //------------------------------------------------------------------------
 // STRINGS
@@ -426,7 +354,7 @@ inline void StringToUpper(std::string &str)
 
 inline char CToUpper(const char c)
 {
-  return (c >= 'a' && c <= 'z') ? (c + 'A' - 'a') : c;
+  return (c >= 'a' && c <= 'z') ? static_cast<char>(c + 'A' - 'a') : c;
 }
 
 inline void CStringToUpper(char *str)
@@ -440,7 +368,7 @@ inline void CStringToUpper(char *str)
 
 inline char CToLower(const char c)
 {
-  return (c >= 'A' && c <= 'Z') ? (c - 'A' + 'a') : c;
+  return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
 }
 
 inline void CStringToLower(char *str)
@@ -803,7 +731,7 @@ struct MapBlockmapHeaderXBM1
 } PACKEDATTR;
 
 // Fail way earlier
-#define static_size(x, y) static_assert(sizeof(x) == y, "Size mismatch for '" #x "'. Should be " #y ".")
+#define static_size(x, y) static_assert(sizeof(x) == (y), "Size mismatch for '" #x "'. Should be " #y ".")
 
 static_size(MapVertexIntegral, 4);
 static_size(MapVertexFractional, 8);
@@ -974,6 +902,8 @@ enum LineSpecialDoom : int32_t
 
 enum LineTagDoom : uint16_t
 {
+  Tag_DoNotSplitSegStart = 900,
+  Tag_DoNotSplitSegEnd = 996,
   Tag_NoReject = 997,
   Tag_DoNotRender = 998,
   Tag_NoBlockmap = 999,
@@ -1202,27 +1132,36 @@ constexpr const char PRINT_HELP[] = "\n"
 // Benchmark
 //
 
-struct Benchmarker
+class Benchmarker
 {
+private:
   using clock = std::chrono::steady_clock;
   clock::time_point start;
   std::string_view name;
   bool enabled;
 
-  Benchmarker(std::string_view _name, bool _enabled = true)
+public:
+  explicit Benchmarker(std::string_view _name, bool _enabled = true) noexcept : name(_name), enabled(_enabled)
   {
-    if (!_enabled) return;
-    enabled = _enabled;
-    name = _name;
-    start = clock::now();
+    if (enabled) start = clock::now();
   };
 
-  ~Benchmarker(void)
+  ~Benchmarker()
   {
     if (!enabled) return;
-    auto end = clock::now();
-    auto time = std::chrono::duration<double, std::milli>(end - start);
-    PrintLine(Log::NORMAL, "[Benchmarker] '{}' runtime: {:.2f} ms", name.data(), time.count());
+    const auto end = clock::now();
+    const auto time = std::chrono::duration<double, std::milli>(end - start);
+    try
+    {
+      PrintLine(Log::NORMAL, "[Benchmarker] '{}' runtime: {:.2f} ms", name, time.count());
+    }
+    // NOLINTNEXTLINE(bugprone-empty-catch)
+    catch (...)
+    {
+      // destructors should not throw exceptions
+      // this is separate from any core program logic,
+      // and anything thrown by PrintLine here isn't really important
+    }
   };
 };
 
@@ -1250,7 +1189,7 @@ struct FNV1a
   Hash_Type ComputeSingleByte(byte value)
   {
     this->hash ^= value;
-    this->hash *= this->Prime;
+    this->hash *= FNV1a<Hash_Type>::Prime;
     return this->hash;
   }
 
@@ -1270,64 +1209,10 @@ struct FNV1a
   }
 };
 
-//
-// Simple iota, from Rum-And-Raisin
-//
-
-template <typename T>
-struct Iota
-{
-  struct Iterator
-  {
-    T val;
-
-    constexpr T operator*() noexcept
-    {
-      return val;
-    }
-
-    constexpr bool operator!=(const Iterator &rhs)
-    {
-      return val != rhs.val;
-    }
-
-    constexpr Iterator &operator++()
-    {
-      ++val;
-      return *this;
-    }
-  };
-
-  constexpr Iota(T e)
-  {
-    _begin = {0};
-    _end = {e};
-  }
-
-  constexpr Iota(T b, T e)
-  {
-    _begin = {b};
-    _end = {e};
-  }
-
-  constexpr Iterator begin() noexcept
-  {
-    return _begin;
-  }
-
-  constexpr Iterator end() noexcept
-  {
-    return _end;
-  }
-
-  Iterator _begin;
-  Iterator _end;
-};
-
 template <std::integral T>
 std::pair<size_t, T> LargestElement(std::vector<T> input)
 {
-  auto value = std::ranges::max_element(input);
-  auto index = std::distance(input.begin(), value);
+  const auto value = std::ranges::max_element(input);
+  const auto index = std::distance(input.begin(), value);
   return std::pair<size_t, T>(index, *value);
 }

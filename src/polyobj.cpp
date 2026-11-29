@@ -28,7 +28,7 @@ static constexpr uint32_t POLY_BOX_SZ = 10;
 
 /* ----- polyobj handling ----------------------------- */
 
-void MarkPolyobjSector(Level &level, Sector *sector)
+void MarkPolyobjSector(const Level &level, Sector *sector)
 {
   if (sector == nullptr)
   {
@@ -50,7 +50,7 @@ void MarkPolyobjSector(Level &level, Sector *sector)
   // the sector from being split.
   sector->has_polyobj = true;
 
-  for (auto L : level.linedefs)
+  for (auto &L : level.linedefs)
   {
     if ((L->right && L->right->sector == sector) || (L->left && L->left->sector == sector))
     {
@@ -59,7 +59,7 @@ void MarkPolyobjSector(Level &level, Sector *sector)
   }
 }
 
-void MarkPolyobjPoint(Level &level, double x, double y)
+void MarkPolyobjPoint(const Level &level, double x, double y)
 {
   size_t inside_count = 0;
 
@@ -71,12 +71,12 @@ void MarkPolyobjPoint(Level &level, double x, double y)
   //       directly on a linedef or even a vertex.  We check all lines
   //       that intersect a small box around the spawn point.
 
-  auto bminx = FloatToShort(x - POLY_BOX_SZ);
-  auto bminy = FloatToShort(y - POLY_BOX_SZ);
-  auto bmaxx = FloatToShort(x + POLY_BOX_SZ);
-  auto bmaxy = FloatToShort(y + POLY_BOX_SZ);
+  const auto bminx = FloatToShort(x - POLY_BOX_SZ);
+  const auto bminy = FloatToShort(y - POLY_BOX_SZ);
+  const auto bmaxx = FloatToShort(x + POLY_BOX_SZ);
+  const auto bmaxy = FloatToShort(y + POLY_BOX_SZ);
 
-  for (auto L : level.linedefs)
+  for (auto &L : level.linedefs)
   {
     if (CheckLinedefInsideBox(bminx, bminy, bmaxx, bmaxy, FloatToShort(L->start->x), FloatToShort(L->start->y),
                               FloatToShort(L->end->x), FloatToShort(L->end->y)))
@@ -111,12 +111,12 @@ void MarkPolyobjPoint(Level &level, double x, double y)
   //       If the point is sitting directly on a (two-sided) line,
   //       then we mark the sectors on both sides.
 
-  for (auto L : level.linedefs)
+  for (auto &L : level.linedefs)
   {
-    double x1 = L->start->x;
-    double y1 = L->start->y;
-    double x2 = L->end->x;
-    double y2 = L->end->y;
+    const double x1 = L->start->x;
+    const double y1 = L->start->y;
+    const double x2 = L->end->x;
+    const double y2 = L->end->y;
 
     /* check vertical range */
     if (fabs(y2 - y1) < DIST_EPSILON)
@@ -129,13 +129,13 @@ void MarkPolyobjPoint(Level &level, double x, double y)
       continue;
     }
 
-    double x_cut = x1 + (x2 - x1) * (y - y1) / (y2 - y1) - x;
+    const double x_cut = x1 + (x2 - x1) * (y - y1) / (y2 - y1) - x;
 
     if (fabs(x_cut) < fabs(best_dist))
     {
       /* found a closer linedef */
 
-      best_match = L;
+      best_match = L.get();
       best_dist = x_cut;
     }
   }
@@ -147,8 +147,8 @@ void MarkPolyobjPoint(Level &level, double x, double y)
     return;
   }
 
-  double y1 = best_match->start->y;
-  double y2 = best_match->end->y;
+  const double y1 = best_match->start->y;
+  const double y2 = best_match->end->y;
 
   if (HAS_BIT(config.debug, DEBUG_POLYOBJ))
   {
@@ -195,12 +195,12 @@ void MarkPolyobjPoint(Level &level, double x, double y)
 //
 // Based on code courtesy of Janis Legzdinsh.
 //
-void DetectPolyobjSectors(BuildInfo &ctx, Level &level)
+void DetectPolyobjSectors(const BuildInfo &ctx, const Level &level)
 {
-  auto mark = Benchmarker(__func__);
+  const auto mark = Benchmarker(__func__);
   // -JL- First go through all lines to see if level contains any polyobjs
   bool has_polyobj = false;
-  for (auto L : level.linedefs)
+  for (auto &L : level.linedefs)
   {
     if (L->special == Polyobj_StartLine || L->special == Polyobj_ExplicitLine)
     {
@@ -221,11 +221,11 @@ void DetectPolyobjSectors(BuildInfo &ctx, Level &level)
               (level.po.anchor == ZDoom_PolyObj_Anchor) ? "ZDOOM" : "HEXEN");
   }
 
-  for (auto T : level.things)
+  for (auto &T : level.things)
   {
-    double x = T->x;
-    double y = T->y;
-    DoomEdNum t = T->type;
+    const double x = T->x;
+    const double y = T->y;
+    const DoomEdNum t = T->type;
 
     // ignore everything except polyobj start spots
     if (t != level.po.anchor && t != level.po.spawn && t != level.po.spawn_crush && t != level.po.spawn_hurt)

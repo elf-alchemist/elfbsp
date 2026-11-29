@@ -2,6 +2,7 @@ name: Continuous Integration
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -34,6 +35,25 @@ jobs:
             os: ubuntu-latest
             shell: bash
             package_name: linux_x86_64
+            artifact_path: build/*.zip
+            install: |
+              sudo apt-get update
+              sudo apt-get install -y \
+                clang \
+                lld \
+                libc++-dev \
+                libc++abi-dev
+            configure: |
+              -DCMAKE_C_COMPILER=clang \
+              -DCMAKE_CXX_COMPILER=clang++ \
+              -DENABLE_STATIC=ON \
+              -DENABLE_HARDENING=ON \
+              -DENABLE_LTO=ON
+
+          - name: Linux Clang ARM64
+            os: ubuntu-26.04-arm
+            shell: bash
+            package_name: linux_arm64
             artifact_path: build/*.zip
             install: |
               sudo apt-get update
@@ -92,6 +112,25 @@ jobs:
               -DENABLE_HARDENING=ON \
               -DENABLE_LTO=ON
 
+          - name: Windows MSYS2 Clang ARM64
+            os: windows-11-arm
+            shell: "msys2 {0}"
+            msystem: clangarm64
+            package_name: windows_clang_arm64
+            artifact_path: build/*.zip
+            msys2_packages: >-
+              mingw-w64-clang-aarch64-clang
+              mingw-w64-clang-aarch64-lld
+              mingw-w64-clang-aarch64-cmake
+              mingw-w64-clang-aarch64-ninja
+              mingw-w64-clang-aarch64-git
+            configure: |
+              -DCMAKE_C_COMPILER=clang \
+              -DCMAKE_CXX_COMPILER=clang++ \
+              -DENABLE_STATIC=ON \
+              -DENABLE_HARDENING=ON \
+              -DENABLE_LTO=ON
+
     steps:
       - name: Setup MSYS2
         if: ${{ matrix.config.shell == 'msys2 {0}' }}
@@ -140,12 +179,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          version: 21
+          version: 23
           step-summary: true
           files-changed-only: true
+          lines-changed-only: true
           style: file
           tidy-checks: ''
           database: 'build'
+
+      - name: Fail on lint errors
+        if: steps.cpp-linter.outputs.checks-failed > 0
+        run: exit 1
 
       - name: Build
         run: cmake --build build

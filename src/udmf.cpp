@@ -6,6 +6,7 @@
 
 #include "scanner.h"
 #include <cctype>
+#include <span>
 
 //-----------------------------------------------------------------------------
 
@@ -41,7 +42,7 @@ inline static int32_t UScanInt(Scanner &s)
   int32_t x = 0;
   s.MustGetToken('=');
 
-  bool neg = s.CheckToken('-');
+  const bool neg = s.CheckToken('-');
   s.MustGetToken(TK_IntConst);
   x = neg ? -s->number : s->number;
 
@@ -54,7 +55,7 @@ inline static double UScanFloat(Scanner &s)
   double x = 0;
   s.MustGetToken('=');
 
-  bool neg = s.CheckToken('-');
+  const bool neg = s.CheckToken('-');
   s.MustGetToken(TK_FloatConst);
   x = neg ? -s->decimal : s->decimal;
 
@@ -211,8 +212,7 @@ void ParseUNamespace(Scanner &s, Level &level)
 
 void ParseUVertex(Scanner &s, Level &level)
 {
-  UVertexMinimal vertex;
-  UtilZero(&vertex);
+  UVertexMinimal vertex{};
 
   s.MustGetToken('{');
   while (!s.CheckToken('}'))
@@ -241,8 +241,7 @@ void ParseUVertex(Scanner &s, Level &level)
 
 void ParseULinedef(Scanner &s, Level &level)
 {
-  ULinedefMinimal linedef;
-  UtilZero(&linedef);
+  ULinedefMinimal linedef{};
   linedef.sideback = -1;
 
   s.MustGetToken('{');
@@ -396,8 +395,7 @@ void ParseULinedef(Scanner &s, Level &level)
 
 void ParseUSidedef(Scanner &s, Level &level)
 {
-  USidedefMinimal sidedef;
-  UtilZero(&sidedef);
+  USidedefMinimal sidedef{};
   sidedef.texturebottom[0] = '-';
   sidedef.texturemiddle[0] = '-';
   sidedef.texturetop[0] = '-';
@@ -445,8 +443,7 @@ void ParseUSidedef(Scanner &s, Level &level)
 
 void ParseUSector(Scanner &s, Level &level)
 {
-  USectorMinimal sector;
-  UtilZero(&sector);
+  USectorMinimal sector{};
   sector.lightlevel = 160;
   sector.texturefloor[0] = '-';
   sector.textureceiling[0] = '-';
@@ -498,8 +495,7 @@ void ParseUSector(Scanner &s, Level &level)
 
 void ParseUThing(Scanner &s, Level &level)
 {
-  UThingMinimal thing;
-  UtilZero(&thing);
+  UThingMinimal thing{};
 
   s.MustGetToken('{');
   while (!s.CheckToken('}'))
@@ -616,7 +612,7 @@ void ParseUThing(Scanner &s, Level &level)
 
 //-----------------------------------------------------------------------------
 
-void ParseTextMap(WadIO &io, Level &level, std::vector<char> &lump)
+void ParseTextMap(const WadIO &io, Level &level, std::span<char> lump)
 {
   auto s = Scanner(lump.data(), lump.size());
 
@@ -657,19 +653,19 @@ void ParseTextMap(WadIO &io, Level &level, std::vector<char> &lump)
     }
   }
 
-  if (level.udmf_vertex.size() == 0)
+  if (level.udmf_vertex.empty())
     throw RuntimeException("Not enough UDMF vertexes for map {}. Check your TEXTMAP.", io.LumpName(level.lumps.label));
 
-  if (level.udmf_linedef.size() == 0)
+  if (level.udmf_linedef.empty())
     throw RuntimeException("Not enough UDMF linedefs for map {}. Check your TEXTMAP.", io.LumpName(level.lumps.label));
 
-  if (level.udmf_sidedef.size() == 0)
+  if (level.udmf_sidedef.empty())
     throw RuntimeException("Not enough UDMF sidedefs for map {}. Check your TEXTMAP.", io.LumpName(level.lumps.label));
 
-  if (level.udmf_sector.size() == 0)
+  if (level.udmf_sector.empty())
     throw RuntimeException("Not enough UDMF sectors for map {}. Check your TEXTMAP.", io.LumpName(level.lumps.label));
 
-  if (level.udmf_thing.size() == 0)
+  if (level.udmf_thing.empty())
     throw RuntimeException("Not enough UDMF things for map {}. Check your TEXTMAP.", io.LumpName(level.lumps.label));
 }
 
