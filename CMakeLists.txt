@@ -263,7 +263,7 @@ else()
   message(WARNING "Unknown OS: ${CMAKE_SYSTEM_NAME}")
 endif()
 
-set(CPACK_SYSTEM_NAME "${_os}_${_arch}")
+set(CPACK_SYSTEM_NAME "${_cpack_os}_${_cpack_arch}")
 
 set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}_${CPACK_PACKAGE_VERSION}_${CPACK_SYSTEM_NAME}")
 
