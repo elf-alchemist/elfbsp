@@ -47,13 +47,13 @@ void Level::SetLumps(WadIO &io, size_t label_index)
   this->lumps.scripts = io.LevelLookupLump(this->lumps.label, "SCRIPTS");
 }
 
-Vertex *Level::SafeLookupVertex(size_t num, size_t num_line) const
+Vertex &Level::SafeLookupVertex(size_t num, size_t num_line) const
 {
   if (num >= vertices.size())
   {
     throw RuntimeException("Illegal map-vertex number {}, on line {}, maximum is {}", num, num_line, vertices.size());
   }
-  return vertices[num];
+  return *vertices[num];
 }
 
 Sector *Level::SafeLookupSector(size_t num, size_t num_side) const
@@ -68,197 +68,132 @@ Sector *Level::SafeLookupSector(size_t num, size_t num_side) const
     throw RuntimeException("Illegal sector number {}, on side {}, maximum is {}", num, num_side, sectors.size() - 1);
   }
 
-  return sectors[num];
+  return sectors[num].get();
 }
 
 Sidedef *Level::SafeLookupSidedef(int32_t num) const
 {
   // silently ignore illegal sidedef numbers
-  auto num_as_index = static_cast<size_t>(num);
+  const auto num_as_index = static_cast<size_t>(num);
 
   if (num < 0 || num_as_index >= sidedefs.size())
   {
     return nullptr;
   }
 
-  return sidedefs[num_as_index];
+  return sidedefs[num_as_index].get();
 }
 
 /* ----- allocation routines ---------------------------- */
 
-Vertex *Level::NewVertex(void)
+Vertex &Level::NewVertex()
 {
-  Vertex *V = UtilCalloc<Vertex>(sizeof(Vertex));
-  V->index = this->vertices.size();
-  this->vertices.push_back(V);
-  return V;
+  auto *V = this->vertices.emplace_back(std::make_unique<Vertex>()).get();
+  V->index = this->vertices.size() - 1;
+  return *V;
 }
 
-Linedef *Level::NewLinedef(void)
+Linedef &Level::NewLinedef()
 {
-  Linedef *L = UtilCalloc<Linedef>(sizeof(Linedef));
-  L->index = this->linedefs.size();
-  this->linedefs.push_back(L);
-  return L;
+  auto *L = this->linedefs.emplace_back(std::make_unique<Linedef>()).get();
+  L->index = this->linedefs.size() - 1;
+  return *L;
 }
 
-Sidedef *Level::NewSidedef(void)
+Sidedef &Level::NewSidedef()
 {
-  Sidedef *S = UtilCalloc<Sidedef>(sizeof(Sidedef));
-  S->index = this->sidedefs.size();
-  this->sidedefs.push_back(S);
-  return S;
+  auto *S = this->sidedefs.emplace_back(std::make_unique<Sidedef>()).get();
+  S->index = this->sidedefs.size() - 1;
+  return *S;
 }
 
-Sector *Level::NewSector(void)
+Sector &Level::NewSector()
 {
-  Sector *S = UtilCalloc<Sector>(sizeof(Sector));
-  S->index = this->sectors.size();
-  this->sectors.push_back(S);
-  return S;
+  auto *S = this->sectors.emplace_back(std::make_unique<Sector>()).get();
+  S->index = this->sectors.size() - 1;
+  return *S;
 }
 
-Mobj *Level::NewThing(void)
+Mobj &Level::NewThing()
 {
-  Mobj *T = UtilCalloc<Mobj>(sizeof(Mobj));
-  T->index = this->things.size();
-  this->things.push_back(T);
-  return T;
+  auto *T = this->things.emplace_back(std::make_unique<Mobj>()).get();
+  T->index = this->things.size() - 1;
+  return *T;
 }
 
-Segment *Level::NewSeg(void)
+Segment &Level::NewSeg()
 {
-  Segment *S = UtilCalloc<Segment>(sizeof(Segment));
-  this->segs.push_back(S);
-  return S;
+  return *this->segs.emplace_back(std::make_unique<Segment>());
 }
 
-Subsector *Level::NewSubsec(void)
+Subsector &Level::NewSubsec()
 {
-  Subsector *S = UtilCalloc<Subsector>(sizeof(Subsector));
-  this->subsecs.push_back(S);
-  return S;
+  return *this->subsecs.emplace_back(std::make_unique<Subsector>());
 }
 
-Node *Level::NewNode(void)
+Node &Level::NewNode()
 {
-  Node *N = UtilCalloc<Node>(sizeof(Node));
-  this->nodes.push_back(N);
-  return N;
+  return *this->nodes.emplace_back(std::make_unique<Node>());
 }
 
-WallTip *Level::NewWallTip(void)
+WallTip &Level::NewWallTip()
 {
-  WallTip *WT = UtilCalloc<WallTip>(sizeof(WallTip));
-  this->walltips.push_back(WT);
-  return WT;
+  return *this->walltips.emplace_back(std::make_unique<WallTip>());
 }
 
-Intersection *Level::NewIntersection(void)
+Intersection &Level::NewIntersection()
 {
-  Intersection *cut = new Intersection;
-  this->intercuts.push_back(cut);
-  return cut;
+  return *this->intercuts.emplace_back(std::make_unique<Intersection>());
 }
 
 /* ----- free routines ---------------------------- */
 
-void Level::FreeVertices(void)
+void Level::FreeVertices()
 {
-  for (auto V : this->vertices)
-  {
-    UtilFree(V);
-  }
-
   this->vertices.clear();
 }
 
-void Level::FreeLinedefs(void)
+void Level::FreeLinedefs()
 {
-  for (auto L : this->linedefs)
-  {
-    UtilFree(L);
-  }
-
   this->linedefs.clear();
 }
 
-void Level::FreeSidedefs(void)
+void Level::FreeSidedefs()
 {
-  for (auto S : this->sidedefs)
-  {
-    UtilFree(S);
-  }
-
   this->sidedefs.clear();
 }
 
-void Level::FreeSectors(void)
+void Level::FreeSectors()
 {
-  for (auto S : this->sectors)
-  {
-    UtilFree(S);
-  }
-
   this->sectors.clear();
 }
 
-void Level::FreeThings(void)
+void Level::FreeThings()
 {
-  for (auto T : this->things)
-  {
-    UtilFree(T);
-  }
-
   this->things.clear();
 }
 
-void Level::FreeSegs(void)
+void Level::FreeSegs()
 {
-  for (auto S : this->segs)
-  {
-    UtilFree(S);
-  }
-
   this->segs.clear();
 }
 
-void Level::FreeSubsecs(void)
+void Level::FreeSubsecs()
 {
-  for (auto S : this->subsecs)
-  {
-    UtilFree(S);
-  }
-
   this->subsecs.clear();
 }
 
-void Level::FreeNodes(void)
+void Level::FreeNodes()
 {
-  for (auto N : this->nodes)
-  {
-    UtilFree(N);
-  }
-
   this->nodes.clear();
 }
 
-void Level::FreeWallTips(void)
+void Level::FreeWallTips()
 {
-  for (auto W : this->walltips)
-  {
-    UtilFree(W);
-  }
-
   this->walltips.clear();
 }
 
-void Level::FreeIntersections(void)
+void Level::FreeIntersections()
 {
-  for (auto I : this->intercuts)
-  {
-    delete I;
-  }
-
   this->intercuts.clear();
 }

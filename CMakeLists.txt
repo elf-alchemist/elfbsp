@@ -165,7 +165,7 @@ if(WIN32)
 endif()
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
-  CXX_STANDARD 20
+  CXX_STANDARD 23
   CXX_STANDARD_REQUIRED ON
   CXX_EXTENSIONS ON
 )
@@ -240,13 +240,30 @@ endif()
 set(CPACK_PACKAGE_NAME "elfbsp")
 set(CPACK_PACKAGE_VENDOR "elfbsp")
 
-if(WIN32)
-  set(CPACK_SYSTEM_NAME "windows_x86_64")
-elseif(APPLE)
-  set(CPACK_SYSTEM_NAME "macos_arm64")
-elseif(UNIX)
-  set(CPACK_SYSTEM_NAME "linux_x86_64")
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" _cpack_arch)
+
+if(_cpack_arch MATCHES "^(amd64|x64|x86_64)$")
+  set(_cpack_arch x86_64)
+elseif(_cpack_arch MATCHES "^(arm64|aarch64)$")
+  set(_cpack_arch arm64)
+elseif(_cpack_arch MATCHES "^(i[3-6]86|x86)$")
+  set(_cpack_arch x86)
+else()
+  message(WARNING "Unknown architecture: ${CMAKE_SYSTEM_PROCESSOR}")
 endif()
+
+if(WIN32)
+  set(_cpack_os "windows")
+elseif(APPLE)
+  set(_cpack_os "macos")
+elseif(LINUX)
+  set(_cpack_os "linux")
+else()
+  string(TOLOWER "${CMAKE_SYSTEM_NAME}" _cpack_os)
+  message(WARNING "Unknown OS: ${CMAKE_SYSTEM_NAME}")
+endif()
+
+set(CPACK_SYSTEM_NAME "${_os}_${_arch}")
 
 set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}_${CPACK_PACKAGE_VERSION}_${CPACK_SYSTEM_NAME}")
 
