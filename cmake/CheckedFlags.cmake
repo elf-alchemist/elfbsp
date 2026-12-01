@@ -83,6 +83,8 @@ if(MSVC)
   # Using the token operator to compare signed and unsigned numbers required
   # the compiler to convert the signed value to unsigned.
   _checked_add_compile_option(/wd4018)
+  # Assume source code is encoded with UTF-8
+  _checked_add_compile_option(/utf8)
 else()
   _checked_add_compile_option(-Werror=array-bounds)
   _checked_add_compile_option(-Werror=clobbered)
