@@ -194,6 +194,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 # Actually apply the collected COMMON_COMPILE_OPTIONS / COMMON_LINK_OPTIONS.
 # Must come after every _checked_add_* call and after the targets exist.
 target_settings(${PROJECT_NAME} scanner)
+target_errors(${PROJECT_NAME})
 
 if(ENABLE_LTO)
   include(CheckIPOSupported)
