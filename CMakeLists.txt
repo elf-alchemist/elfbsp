@@ -58,15 +58,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(zlib-ng)
 
-add_library(scanner STATIC
-  library/scanner/scanner_support.h
-  library/scanner/scanner.h
-  library/scanner/scanner.cpp
-)
-
-target_include_directories(scanner PUBLIC
-  library/scanner
-)
+add_subdirectory(library/scanner SYSTEM)
 
 add_executable(${PROJECT_NAME}
   src/blockmap.cpp
