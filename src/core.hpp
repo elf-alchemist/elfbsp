@@ -199,7 +199,7 @@ constexpr fixed_t ShortToFixed(const int16_t x)
 
 constexpr int16_t FixedToShort(const fixed_t x)
 {
-  return x >> FRACBITS;
+  return static_cast<int16_t>(x >> FRACBITS);
 }
 
 constexpr double FixedToFloat(const fixed_t x)

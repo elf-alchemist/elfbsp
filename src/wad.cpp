@@ -358,7 +358,7 @@ void WadIO::AddToLump(const void *data, size_t len)
 {
   const size_t current = this->write_directory.size() - 1;
   this->SafeWrite(data, len);
-  this->write_directory[current].size += len;
+  this->write_directory[current].size += static_cast<int32_t>(len);
 }
 
 //
