@@ -5,7 +5,7 @@ list(PREPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
 
 project(elfbsp
         VERSION "1.3.1"
-        LANGUAGES CXX
+        LANGUAGES CXX C
         HOMEPAGE_URL "https://elf-alchemist.github.io/elfbsp"
         # SPDX_LICENSE "GPL-2.0+" doesn't work?
         DESCRIPTION "Modern BSP tree builder for idTech1 games and source ports.")
@@ -58,15 +58,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(zlib-ng)
 
-add_library(scanner STATIC
-  library/scanner/scanner_support.h
-  library/scanner/scanner.h
-  library/scanner/scanner.cpp
-)
-
-target_include_directories(scanner PUBLIC
-  library/scanner
-)
+add_subdirectory(library/scanner SYSTEM)
 
 add_executable(${PROJECT_NAME}
   src/blockmap.cpp
@@ -202,6 +194,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 # Actually apply the collected COMMON_COMPILE_OPTIONS / COMMON_LINK_OPTIONS.
 # Must come after every _checked_add_* call and after the targets exist.
 target_settings(${PROJECT_NAME} scanner)
+target_errors(${PROJECT_NAME})
 
 if(ENABLE_LTO)
   include(CheckIPOSupported)

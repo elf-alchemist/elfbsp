@@ -1,10 +1,9 @@
 
 #include "core.hpp"
 #include "local.hpp"
-#include "scanner_support.h"
 #include "wad.hpp"
 
-#include "scanner.h"
+#include "scanner/scanner.h"
 #include <cctype>
 #include <span>
 

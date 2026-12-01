@@ -199,7 +199,8 @@ constexpr fixed_t ShortToFixed(const int16_t x)
 
 constexpr int16_t FixedToShort(const fixed_t x)
 {
-  return x >> FRACBITS;
+  // NOLINTNEXTLINE(bugprone-signed-bitwise) -- warning hasn't been updated for C++20 behavior
+  return static_cast<int16_t>(x >> FRACBITS);
 }
 
 constexpr double FixedToFloat(const fixed_t x)
@@ -1212,6 +1213,7 @@ struct FNV1a
 template <std::integral T>
 std::pair<size_t, T> LargestElement(std::vector<T> input)
 {
+  SYS_ASSERT(!input.empty());
   const auto value = std::ranges::max_element(input);
   const auto index = std::distance(input.begin(), value);
   return std::pair<size_t, T>(index, *value);
