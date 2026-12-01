@@ -5,7 +5,7 @@
 
   <asmv3:application>
     <!-- Declare app as DPI aware, so that Windows Vista and later will not
-       apply DPI virtualization. -->
+         apply DPI virtualization. -->
     <asmv3:windowsSettings xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">
       <dpiAware>true</dpiAware>
     </asmv3:windowsSettings>
@@ -13,6 +13,12 @@
     <!-- Set UTF-8 as the process code page on Windows 10+ -->
     <asmv3:windowsSettings xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">
       <activeCodePage>UTF-8</activeCodePage>
+    </asmv3:windowsSettings>
+
+    <!-- Enable newer Segment Heap instead of the older NT Heap. It improves
+         memory footprint and performance. -->
+    <asmv3:windowsSettings xmlns="http://schemas.microsoft.com/SMI/2020/WindowsSettings">
+      <heapType>SegmentHeap</heapType>
     </asmv3:windowsSettings>
   </asmv3:application>
 
