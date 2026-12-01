@@ -199,6 +199,7 @@ constexpr fixed_t ShortToFixed(const int16_t x)
 
 constexpr int16_t FixedToShort(const fixed_t x)
 {
+  // NOLINTNEXTLINE(bugprone-signed-bitwise) -- warning hasn't been updated for C++20 behavior
   return static_cast<int16_t>(x >> FRACBITS);
 }
 
