@@ -1212,6 +1212,7 @@ struct FNV1a
 template <std::integral T>
 std::pair<size_t, T> LargestElement(std::vector<T> input)
 {
+  SYS_ASSERT(!input.empty());
   const auto value = std::ranges::max_element(input);
   const auto index = std::distance(input.begin(), value);
   return std::pair<size_t, T>(index, *value);
