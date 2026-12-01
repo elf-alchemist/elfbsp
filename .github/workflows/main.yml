@@ -170,6 +170,7 @@ jobs:
           -B build
           -DCMAKE_BUILD_TYPE=Release
           -DCPACK_PACKAGE_VERSION=nightly
+          -DENABLE_WERROR=ON
           ${{ matrix.config.configure }}
 
       - name: Run Clang-Tidy
