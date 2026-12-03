@@ -234,6 +234,7 @@ endif()
 
 set(CPACK_PACKAGE_NAME "elfbsp")
 set(CPACK_PACKAGE_VENDOR "elfbsp")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 
 string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" _cpack_arch)
 
