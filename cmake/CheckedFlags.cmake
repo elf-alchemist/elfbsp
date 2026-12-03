@@ -84,7 +84,7 @@ if(MSVC)
   # the compiler to convert the signed value to unsigned.
   _checked_add_compile_option(/wd4018)
   # Assume source code is encoded with UTF-8
-  _checked_add_compile_option(/utf8)
+  _checked_add_compile_option(/utf-8)
 else()
   _checked_add_compile_option(-Werror=array-bounds)
   _checked_add_compile_option(-Werror=clobbered)
