@@ -127,6 +127,8 @@ elseif(UNIX)
   configure_file("res/${PROJECT_METAINFO}.in" "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_METAINFO}" @ONLY)
 endif()
 
+configure_file("elfbsp.cfg.in" "elfbsp.cfg" @ONLY)
+
 target_compile_definitions(${PROJECT_NAME} PRIVATE
   # These are required for SDL
   PROJECT_NAME="${PROJECT_TITLE}"
@@ -211,7 +213,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_BINARY_DIR})
 set(CPACK_GENERATOR ZIP)
 if(WIN32)
   install(FILES LICENSE.txt DESTINATION .)
-  install(FILES elfbsp.cfg DESTINATION .)
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/elfbsp.cfg" DESTINATION .)
   install(FILES docs/changelog.md DESTINATION .)
   install(FILES docs/command_line.md DESTINATION .)
   install(FILES docs/special_effects.md DESTINATION .)
@@ -219,7 +221,7 @@ if(WIN32)
 else()
   include(GNUInstallDirs)
   install(FILES LICENSE.txt DESTINATION "${CMAKE_INSTALL_DOCDIR}")
-  install(FILES elfbsp.cfg DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/elfbsp.cfg" DESTINATION "${CMAKE_INSTALL_DOCDIR}")
   install(FILES docs/changelog.md DESTINATION "${CMAKE_INSTALL_DOCDIR}")
   install(FILES docs/command_line.md DESTINATION "${CMAKE_INSTALL_DOCDIR}")
   install(FILES docs/special_effects.md DESTINATION "${CMAKE_INSTALL_DOCDIR}")
@@ -232,6 +234,7 @@ endif()
 
 set(CPACK_PACKAGE_NAME "elfbsp")
 set(CPACK_PACKAGE_VENDOR "elfbsp")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 
 string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" _cpack_arch)
 
