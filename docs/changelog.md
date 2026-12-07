@@ -26,7 +26,7 @@ New features:
   * Sector special of 999 is blocked from the `REJECT` grouping algorithm, makes enemies within it "blind"
   * Lines containing the "Do not add to blockmap" linedef flag will be excluded from the blockmap
   * Lines containing _both_ the "Show on automap" AND "Hide from automap" linedef flags will be excluded the blockmap
-* Added UDMF namespace awareness for polyobjects, DoomEdNums are now inferred automticaly from the namespace
+* Added UDMF namespace awareness for polyobjects, DoomEdNums are now inferred automatically from the namespace
   * Hexen polyobject editor numbers for the `Hexen` and `DelphiHexen` namespaces
   * ZDoom polyobject editor numbers for all other namespaces
   * The `--polyobj` CLI flag is now ignored for UDMF maps
@@ -63,7 +63,7 @@ Bugfixes:
 
 Meta:
 * Added nightly builds on the GitHub Releases page, for easy access to development builds
-* Ported various documenttaion files from other builders
+* Ported various documentation files from other builders
 * Moved to only building with LLVM Clang on all supported systems, now all three of the Windows, Mac OS and Linux builds use Clang.
 
 # ELFBSP 1.1
