@@ -26,6 +26,8 @@
 #include "local.hpp"
 
 #include <algorithm>
+#include <cassert>
+#include <concepts>
 #include <cstdint>
 #include <vector>
 
@@ -782,97 +784,6 @@ static void PutNodes_XGL3(WadIO &io, const Level &level)
 }
 
 //
-// glBSP formats
-//
-
-constexpr auto GL_VERT_15 = BIT(15);
-constexpr auto GL_VERT_30 = BIT(30);
-constexpr auto GL_VERT_31 = BIT(31);
-
-template <typename IndexType, IndexType B>
-static inline IndexType VertexIndex_GL(Level &level, const Vertex *v)
-{
-  static_assert(std::is_same<IndexType, uint16_t>() || std::is_same<IndexType, uint32_t>(), "Invalid GL vertex index type");
-  static_assert(B == GL_VERT_15 || B == GL_VERT_30 || B == GL_VERT_31, "Invalid GL vertex index bit");
-  auto index = static_cast<IndexType>(v->index);
-  return !v->is_new ? index : ((index - level.num_old_vert) | B);
-}
-
-static uint32_t CalcChecksumGLBSP(WadIO &io, Level &level)
-{
-  uint32_t crc = 1;
-
-  auto vertexes = io.ReadLevelLump<byte>(level.lumps.label, "VERTEXES");
-  if (vertexes.size() > 0)
-  {
-    crc = zng_adler32(crc, vertexes.data(), IndexToInt(vertexes.size()));
-  }
-
-  auto linedefs = io.ReadLevelLump<byte>(level.lumps.label, "LINEDEFS");
-  if (linedefs.size() > 0)
-  {
-    crc = zng_adler32(crc, linedefs.data(), IndexToInt(linedefs.size()));
-  }
-
-  return crc;
-}
-
-void WriteGLMarker(WadIO &io, Level &level)
-{
-  std::string marker;
-  uint32_t crc = CalcChecksumGLBSP(io, level);
-  auto name = io.LumpName(level.lumps.label);
-  auto gl_name = io.GlBspHeaderName(level.lumps.label);
-
-  io.StartWritingLump(gl_name);
-  if (gl_name == "GL_LEVEL")
-  {
-    marker += std::format("LEVEL={}\n", name);
-  }
-  marker += std::format("BUILDER={}\n", PROJECT_STRING);
-  marker += std::format("CHECKSUM=0x{:08x}\n", crc);
-  marker += std::format("TIME={}\n", TimeString());
-
-  io.AddToLump(marker.c_str(), marker.size());
-}
-
-// This family is... messy
-#define GLBSP_ASSERT(e, t, h, err) \
-  if constexpr (format == e) static_assert(std::is_same_v<RawType, t> && std::string_view(magic_header) == h, err)
-
-template <GlBspFormat format, typename RawType, const char *magic_header>
-void PutNodes_GLBSP(Level &level)
-{
-  GLBSP_ASSERT(GlBspFormat::V1, MapNodeDoomBSP, "", "[PutNodes_GLBSP]: V1 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V2, MapNodeDoomBSP, "", "[PutNodes_GLBSP]: V2 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V3, MapNodeDoomBSP, "", "[PutNodes_GLBSP]: V3 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V4, MapNodeDeePBSPV4, "", "[PutNodes_GLBSP]: V4 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V5, MapNodeDeePBSPV4, "", "[PutNodes_GLBSP]: V5 format is malformed!");
-}
-
-template <GlBspFormat format, typename RawType, const char *magic_header>
-void PutSubsectors_GLBSP(Level &level)
-{
-  GLBSP_ASSERT(GlBspFormat::V1, MapSubsectorDoomBSP, "", "[PutSubsectors_GLBSP]: V1 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V2, MapSubsectorDoomBSP, "", "[PutSubsectors_GLBSP]: V2 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V3, MapSubsectorGlv3, "gNd3", "[PutSubsectors_GLBSP]: V3 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V4, MapSubsectorDeePBSPV4, "", "[PutSubsectors_GLBSP]: V4 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V5, MapSubsectorGlv3, "", "[PutSubsectors_GLBSP]: V5 format is malformed!");
-}
-
-template <GlBspFormat format, typename RawType, const char *magic_header>
-void PutSegs_GLBSP(Level &level)
-{
-  GLBSP_ASSERT(GlBspFormat::V1, MapSegmentGlv1, "", "[PutSegs_GLBSP]: V1 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V2, MapSegmentGlv1, "", "[PutSegs_GLBSP]: V2 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V3, MapSegmentGlv3, "gNd3", "[PutSegs_GLBSP]: V3 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V4, MapSegmentGlv4, "", "[PutSegs_GLBSP]: V4 format is malformed!");
-  GLBSP_ASSERT(GlBspFormat::V5, MapSegmentGlv3, "", "[PutSegs_GLBSP]: V5 format is malformed!");
-}
-
-#undef GLBSP_ASSERT
-
-//
 // The family of ZDBSP BSP tree formats use a single lump no matter what
 //
 void PutTree_ZDBSP(WadIO &io, Level &level, std::string_view lumpname, BspFormat bsp_format, bool compress)
@@ -901,4 +812,412 @@ void PutTree_ZDBSP(WadIO &io, Level &level, std::string_view lumpname, BspFormat
   if (bsp_format == BspFormat::XGL3) PutNodes_XGL3(io, level);
 
   if (compress) io.Finish_Zlib();
+}
+
+//
+// glBSP formats
+//
+
+// [EB]
+template <std::size_t N>
+struct FixedString
+{
+  char data[N]{};
+
+  constexpr FixedString(const char (&str)[N])
+  {
+    std::copy_n(str, N, data);
+  }
+
+  constexpr operator std::string_view() const
+  {
+    return {data, N - 1};
+  }
+};
+
+//
+// So.. what the fuck is happening?
+// Well... the different GLBSP lumps are very similar across versions
+// but differ only some slight differences in some key aspects.
+//
+
+#define VERT(e, b, f)                                                 \
+  if constexpr (format == (GlBspFormat::e))                           \
+  {                                                                   \
+    static_assert((B == (b)), "[" f "]: " #e " format is malformed"); \
+  }
+
+#define BARE(e, t, f)                                                                 \
+  if constexpr (format == (GlBspFormat::e))                                           \
+  {                                                                                   \
+    static_assert(std::is_same_v<RawType, t>, "[" f "]: " #e " format is malformed"); \
+  }
+
+#define PREFIX(e, t, h, f)                                                                                              \
+  if constexpr (format == (GlBspFormat::e))                                                                             \
+  {                                                                                                                     \
+    static_assert(std::is_same_v<RawType, t> && std::string_view(magic) == (h), "[" f "]: " #e " format is malformed"); \
+  }
+
+//
+// Data IO
+//
+
+#define READER_A(name) static void name(Level &level, ExtractedGlBspLumps &data)
+
+#define READER_B(name)          \
+  template <GlBspFormat format> \
+  static void name(Level &level, ExtractedGlBspLumps &data)
+
+#define WRITER(name)                                                      \
+  template <GlBspFormat format, FixedString magic = "", typename RawType> \
+  static void name(WadIO &io, std::vector<RawType> &data)
+
+//
+// Util
+//
+
+constexpr uint16_t GL_VERT_15 = BIT(15);
+constexpr uint32_t GL_VERT_30 = BIT(30);
+constexpr uint32_t GL_VERT_31 = BIT(31);
+
+template <GlBspFormat format, uint32_t B, typename IndexType>
+static IndexType VertexIndex_GLBSP(const Vertex *V)
+{
+  VERT(V1, GL_VERT_15, "VertexIndex_GLBSP");
+  VERT(V2, GL_VERT_15, "VertexIndex_GLBSP");
+  VERT(V3, GL_VERT_30, "VertexIndex_GLBSP");
+  VERT(V4, GL_VERT_31, "VertexIndex_GLBSP");
+  VERT(V5, GL_VERT_31, "VertexIndex_GLBSP");
+
+  const auto index_normal = static_cast<IndexType>(V->index);
+  const auto index_glbsp = static_cast<IndexType>(V->index_glbsp);
+  const IndexType index = !V->is_new ? index_normal : (index_glbsp | B);
+  return GetLittleEndian(index);
+}
+
+//
+// Impl
+//
+
+READER_A(GetVertexes0_GLBSP)
+{
+  MapVertexIntegral v0 = {};
+  for (const auto &v : level.vertices)
+  {
+    v0.x = GetLittleEndian(FloatToShort(v->x));
+    v0.y = GetLittleEndian(FloatToShort(v->y));
+    data.vertexes0.push_back(v0);
+  }
+}
+
+READER_A(GetVertexes1_GLBSP)
+{
+  MapVertexFractional v1 = {};
+  for (const auto &v : level.vertices)
+  {
+    v1.x = GetLittleEndian(FloatToFixed(v->x));
+    v1.y = GetLittleEndian(FloatToFixed(v->y));
+    data.vertexes1.push_back(v1);
+  }
+}
+
+READER_A(GetNodes0_GLBSP)
+{
+  MapNodeDoomBSP n0 = {};
+  for (const auto &n : level.nodes)
+  {
+    n0.x = GetLittleEndian(FloatToShort(n->x));
+    n0.y = GetLittleEndian(FloatToShort(n->y));
+    n0.dx = GetLittleEndian(FloatToShort(n->dx));
+    n0.dy = GetLittleEndian(FloatToShort(n->dy));
+
+    n0.b1.minx = GetLittleEndian(n->r.bounds.minx);
+    n0.b1.miny = GetLittleEndian(n->r.bounds.miny);
+    n0.b1.maxx = GetLittleEndian(n->r.bounds.maxx);
+    n0.b1.maxy = GetLittleEndian(n->r.bounds.maxy);
+
+    n0.b2.minx = GetLittleEndian(n->l.bounds.minx);
+    n0.b2.miny = GetLittleEndian(n->l.bounds.miny);
+    n0.b2.maxx = GetLittleEndian(n->l.bounds.maxx);
+    n0.b2.maxy = GetLittleEndian(n->l.bounds.maxy);
+
+    n0.right = GetLittleEndian(IndexToShort(n->r.node ? n->r.node->index : (n->r.subsec->index | NF_SUBSECTOR_VANILLA)));
+    n0.left = GetLittleEndian(IndexToShort(n->l.node ? n->l.node->index : (n->l.subsec->index | NF_SUBSECTOR_VANILLA)));
+
+    data.nodes0.push_back(n0);
+  }
+}
+
+READER_A(GetNodes1_GLBSP)
+{
+  MapNodeDeePBSPV4 n1 = {};
+  for (const auto &n : level.nodes)
+  {
+    n1.x = GetLittleEndian(FloatToShort(n->x));
+    n1.y = GetLittleEndian(FloatToShort(n->y));
+    n1.dx = GetLittleEndian(FloatToShort(n->dx));
+    n1.dy = GetLittleEndian(FloatToShort(n->dy));
+
+    n1.b1.minx = GetLittleEndian(n->r.bounds.minx);
+    n1.b1.miny = GetLittleEndian(n->r.bounds.miny);
+    n1.b1.maxx = GetLittleEndian(n->r.bounds.maxx);
+    n1.b1.maxy = GetLittleEndian(n->r.bounds.maxy);
+
+    n1.b2.minx = GetLittleEndian(n->l.bounds.minx);
+    n1.b2.miny = GetLittleEndian(n->l.bounds.miny);
+    n1.b2.maxx = GetLittleEndian(n->l.bounds.maxx);
+    n1.b2.maxy = GetLittleEndian(n->l.bounds.maxy);
+
+    n1.right = GetLittleEndian(IndexToUInt(n->r.node ? n->r.node->index : (n->r.subsec->index | NF_SUBSECTOR)));
+    n1.left = GetLittleEndian(IndexToUInt(n->l.node ? n->l.node->index : (n->l.subsec->index | NF_SUBSECTOR)));
+
+    data.nodes1.push_back(n1);
+  }
+}
+
+READER_A(GetSubsectors0_GLBSP)
+{
+  MapSubsectorDoomBSP ss0 = {};
+  for (const auto &ss : level.subsecs)
+  {
+    ss0.first = GetLittleEndian(IndexToShort(ss->seg_list->index));
+    ss0.num = GetLittleEndian(IndexToShort(ss->seg_count));
+
+    data.subsectors0.push_back(ss0);
+  }
+}
+
+READER_A(GetSubsectors1_GLBSP)
+{
+  MapSubsectorGlv3 ss1 = {};
+  for (const auto &ss : level.subsecs)
+  {
+    ss1.first = GetLittleEndian(IndexToUInt(ss->seg_list->index));
+    ss1.num = GetLittleEndian(IndexToUInt(ss->seg_count));
+
+    data.subsectors1.push_back(ss1);
+  }
+}
+
+READER_A(GetSubsectors2_GLBSP)
+{
+  MapSubsectorDeePBSPV4 ss2 = {};
+  for (const auto &ss : level.subsecs)
+  {
+    ss2.first = GetLittleEndian(IndexToUInt(ss->seg_list->index));
+    ss2.num = GetLittleEndian(IndexToShort(ss->seg_count));
+
+    data.subsectors2.push_back(ss2);
+  }
+}
+
+READER_A(GetSegs0_GLBSP)
+{
+  MapSegmentGlv1 s0 = {};
+
+  for (const auto &s : level.segs)
+  {
+    s0.start = VertexIndex_GLBSP<GlBspFormat::V1, GL_VERT_15, uint16_t>(s->start);
+    s0.end = VertexIndex_GLBSP<GlBspFormat::V1, GL_VERT_15, uint16_t>(s->end);
+    s0.linedef = GetLittleEndian(IndexToShort(s->linedef ? s->linedef->index : NO_INDEX));
+    s0.flip = s->side;
+    s0.partner = GetLittleEndian(IndexToShort(s->partner ? s->partner->index : NO_INDEX));
+
+    data.segs0.push_back(s0);
+  }
+}
+
+READER_B(GetSegs1_GLBSP)
+{
+  constexpr auto gl_vert = (format == GlBspFormat::V5) ? GL_VERT_31 : GL_VERT_30;
+  MapSegmentGlv3 s1 = {};
+
+  for (const auto &s : level.segs)
+  {
+    s1.start = VertexIndex_GLBSP<format, gl_vert, uint32_t>(s->start);
+    s1.end = VertexIndex_GLBSP<format, gl_vert, uint32_t>(s->end);
+    s1.linedef = GetLittleEndian(IndexToShort(s->linedef ? s->linedef->index : NO_INDEX));
+    s1.flip = s->side;
+    s1.partner = GetLittleEndian(IndexToUInt(s->partner ? s->partner->index : NO_INDEX));
+
+    data.segs1.push_back(s1);
+  }
+}
+
+READER_A(GetSegs2_GLBSP)
+{
+  constexpr auto gl_vert = GL_VERT_31;
+  MapSegmentGlv4 s2 = {};
+
+  for (const auto &s : level.segs)
+  {
+    s2.start = VertexIndex_GLBSP<GlBspFormat::V4, gl_vert, uint32_t>(s->start);
+    s2.end = VertexIndex_GLBSP<GlBspFormat::V4, gl_vert, uint32_t>(s->end);
+    s2.linedef = GetLittleEndian(IndexToShort(s->linedef ? s->linedef->index : NO_INDEX));
+    s2.flip = s->side;
+
+    data.segs2.push_back(s2);
+  }
+}
+
+WRITER(PutVertices_GLBSP)
+{
+  BARE(V1, MapVertexIntegral, "PutVertices_GLBSP");
+  PREFIX(V2, MapVertexFractional, "gNd2", "PutVertices_GLBSP");
+  PREFIX(V3, MapVertexFractional, "gNd2", "PutVertices_GLBSP");
+  PREFIX(V4, MapVertexFractional, "gNd4", "PutVertices_GLBSP");
+  PREFIX(V5, MapVertexFractional, "gNd5", "PutVertices_GLBSP");
+}
+
+WRITER(PutNodes_GLBSP)
+{
+  BARE(V1, MapNodeDoomBSP, "PutNodes_GLBSP");
+  BARE(V2, MapNodeDoomBSP, "PutNodes_GLBSP");
+  BARE(V3, MapNodeDoomBSP, "PutNodes_GLBSP");
+  BARE(V4, MapNodeDeePBSPV4, "PutNodes_GLBSP");
+  BARE(V5, MapNodeDeePBSPV4, "PutNodes_GLBSP");
+}
+
+WRITER(PutSubsectors_GLBSP)
+{
+  BARE(V1, MapSubsectorDoomBSP, "PutSubsectors_GLBSP");
+  BARE(V2, MapSubsectorDoomBSP, "PutSubsectors_GLBSP");
+  PREFIX(V3, MapSubsectorGlv3, "gNd3", "PutSubsectors_GLBSP");
+  BARE(V4, MapSubsectorDeePBSPV4, "PutSubsectors_GLBSP");
+  BARE(V5, MapSubsectorGlv3, "PutSubsectors_GLBSP");
+}
+
+WRITER(PutSegs_GLBSP)
+{
+  BARE(V1, MapSegmentGlv1, "PutSegs_GLBSP");
+  BARE(V2, MapSegmentGlv1, "PutSegs_GLBSP");
+  PREFIX(V3, MapSegmentGlv3, "gNd3", "PutSegs_GLBSP");
+  BARE(V4, MapSegmentGlv4, "PutSegs_GLBSP");
+  BARE(V5, MapSegmentGlv3, "PutSegs_GLBSP");
+}
+
+#undef VERT
+#undef BARE
+#undef PREFIX
+#undef READER
+#undef WRITER
+
+static uint32_t CalcChecksum_GLBSP(WadIO &io, Level &level)
+{
+  uint32_t crc = 1;
+
+  auto vertexes = io.ReadLevelLump<byte>(level.lumps.label, "VERTEXES");
+  if (!vertexes.empty())
+  {
+    crc = zng_adler32_z(crc, vertexes.data(), vertexes.size());
+  }
+
+  auto linedefs = io.ReadLevelLump<byte>(level.lumps.label, "LINEDEFS");
+  if (!linedefs.empty())
+  {
+    crc = zng_adler32_z(crc, linedefs.data(), linedefs.size());
+  }
+
+  return crc;
+}
+
+void GetTree_GLBSP(Level &level, GlBspFormat version, ExtractedGlBspLumps &data)
+{
+  switch (version)
+  {
+  case GlBspFormat::None:
+    break;
+  case GlBspFormat::V1:
+    throw RuntimeException("[GetTree_GLBSP]: V1 format currently not supported.");
+    GetVertexes0_GLBSP(level, data);
+    GetNodes0_GLBSP(level, data);
+    GetSubsectors0_GLBSP(level, data);
+    GetSegs0_GLBSP(level, data);
+    break;
+  case GlBspFormat::V2:
+    GetVertexes1_GLBSP(level, data);
+    GetNodes0_GLBSP(level, data);
+    GetSubsectors0_GLBSP(level, data);
+    GetSegs0_GLBSP(level, data);
+    break;
+  case GlBspFormat::V3:
+    GetVertexes1_GLBSP(level, data);
+    GetNodes0_GLBSP(level, data);
+    GetSubsectors1_GLBSP(level, data);
+    GetSegs1_GLBSP<GlBspFormat::V3>(level, data);
+    break;
+  case GlBspFormat::V4:
+    GetVertexes1_GLBSP(level, data);
+    GetNodes1_GLBSP(level, data);
+    GetSubsectors2_GLBSP(level, data);
+    GetSegs2_GLBSP(level, data);
+    break;
+  case GlBspFormat::V5:
+    GetVertexes1_GLBSP(level, data);
+    GetNodes1_GLBSP(level, data);
+    GetSubsectors1_GLBSP(level, data);
+    GetSegs1_GLBSP<GlBspFormat::V5>(level, data);
+    break;
+  }
+}
+
+static void WriteMarker_GLBSP(WadIO &io, Level &level)
+{
+  std::string marker;
+  uint32_t crc = CalcChecksum_GLBSP(io, level);
+  auto name = io.LumpName(level.lumps.label);
+  auto gl_name = io.GlBspHeaderName(level.lumps.label);
+
+  io.StartWritingLump(gl_name);
+  if (gl_name == "GL_LEVEL")
+  {
+    marker += std::format("LEVEL={}\n", name);
+  }
+  marker += std::format("BUILDER={}\n", PROJECT_STRING);
+  marker += std::format("CHECKSUM=0x{:08x}\n", crc);
+  marker += std::format("TIME={}\n", TimeString());
+
+  io.AddToLump(marker.c_str(), marker.size());
+}
+
+void PutTree_GLBSP(WadIO &io, Level &level, ExtractedGlBspLumps &data, GlBspFormat version)
+{
+  WriteMarker_GLBSP(io, level);
+
+  switch (version)
+  {
+  case GlBspFormat::None:
+    break;
+  case GlBspFormat::V1:
+    PutVertices_GLBSP<GlBspFormat::V1>(io, data.vertexes0);
+    PutNodes_GLBSP<GlBspFormat::V1>(io, data.nodes0);
+    PutSubsectors_GLBSP<GlBspFormat::V1>(io, data.subsectors0);
+    PutSegs_GLBSP<GlBspFormat::V1>(io, data.segs0);
+    break;
+  case GlBspFormat::V2:
+    PutVertices_GLBSP<GlBspFormat::V2, "gNd2">(io, data.vertexes1);
+    PutNodes_GLBSP<GlBspFormat::V2>(io, data.nodes0);
+    PutSubsectors_GLBSP<GlBspFormat::V2>(io, data.subsectors0);
+    PutSegs_GLBSP<GlBspFormat::V2>(io, data.segs0);
+    break;
+  case GlBspFormat::V3:
+    PutVertices_GLBSP<GlBspFormat::V3, "gNd2">(io, data.vertexes1);
+    PutNodes_GLBSP<GlBspFormat::V3>(io, data.nodes0);
+    PutSubsectors_GLBSP<GlBspFormat::V3, "gNd3">(io, data.subsectors1);
+    PutSegs_GLBSP<GlBspFormat::V3, "gNd3">(io, data.segs1);
+    break;
+  case GlBspFormat::V4:
+    PutVertices_GLBSP<GlBspFormat::V4, "gNd4">(io, data.vertexes1);
+    PutNodes_GLBSP<GlBspFormat::V4>(io, data.nodes1);
+    PutSubsectors_GLBSP<GlBspFormat::V4>(io, data.subsectors2);
+    PutSegs_GLBSP<GlBspFormat::V4>(io, data.segs2);
+    break;
+  case GlBspFormat::V5:
+    PutVertices_GLBSP<GlBspFormat::V5, "gNd5">(io, data.vertexes1);
+    PutNodes_GLBSP<GlBspFormat::V5>(io, data.nodes1);
+    PutSubsectors_GLBSP<GlBspFormat::V5>(io, data.subsectors1);
+    PutSegs_GLBSP<GlBspFormat::V5>(io, data.segs1);
+    break;
+  }
 }

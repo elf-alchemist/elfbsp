@@ -339,7 +339,7 @@ inline int32_t StringCaseCmp(const char *s1, const char *s2)
 //
 // a case-sensitive compare
 //
-inline int32_t StringCmp(const char *s1, const char *s2)
+constexpr int32_t StringCmp(const char *s1, const char *s2)
 {
   SYS_ASSERT(s1 && s2);
   return strcmp(s1, s2) == 0;
