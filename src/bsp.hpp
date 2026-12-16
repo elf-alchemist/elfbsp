@@ -25,6 +25,7 @@
 
 #include "core.hpp"
 #include "local.hpp"
+#include <vector>
 
 //
 // DoomBSP
@@ -219,13 +220,16 @@ static_size(MapNodeXGL3, 40);
 // MapNodeGlv4 identical to MapNodeDeePBSPV4
 // MapSubsectorGlv1 identical to MapSubsectorDoomBSP
 // MapSubsectorGlv4 identical to MapSubsectorDeePBSPV4
-static_size(MapSubsectorGlv3, 8); // unique
-static_size(MapSegmentGlv1, 10);  // unique
-static_size(MapSegmentGlv3, 16);  // unique
-static_size(MapSegmentGlv4, 12);  // unique
+static_size(MapSubsectorGlv3, 8);
+static_size(MapSegmentGlv1, 10);
+static_size(MapSegmentGlv3, 16);
+static_size(MapSegmentGlv4, 12);
 
 struct ExtractedGlBspLumps
 {
+  std::vector<MapVertexIntegral> vertexes0;
+  std::vector<MapVertexFractional> vertexes1;
+
   std::vector<MapNodeDoomBSP> nodes0;
   std::vector<MapNodeDeePBSPV4> nodes1;
 
@@ -236,10 +240,6 @@ struct ExtractedGlBspLumps
   std::vector<MapSegmentGlv1> segs0;
   std::vector<MapSegmentGlv3> segs1;
   std::vector<MapSegmentGlv4> segs2;
-
-  // used in Adler32 checksum
-  std::vector<byte> verts;
-  std::vector<byte> linedefs0;
 };
 
 // put all the segs in each subsector into clockwise order, and renumber
@@ -289,3 +289,6 @@ void PutNodes_DeePBSPV4(WadIO &io, const Level &level);
 void PutLeafs_DeePBSPV4(WadIO &io, const Level &level);
 
 void PutTree_ZDBSP(WadIO &io, Level &level, std::string_view lumpname, BspFormat bsp_format, bool compress);
+
+void GetTree_GLBSP(Level &level, ExtractedGlBspLumps &data);
+void PutTree_GLBSP(WadIO &io, Level &level, ExtractedGlBspLumps &data, GlBspFormat version);
