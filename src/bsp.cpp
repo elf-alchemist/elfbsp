@@ -29,6 +29,7 @@
 #include <cassert>
 #include <concepts>
 #include <cstdint>
+#include <string_view>
 #include <vector>
 
 #include "zlib-ng.h"
@@ -841,22 +842,22 @@ struct FixedString
 // but differ only some slight differences in some key aspects.
 //
 
-#define VERT(e, b, f)                                                 \
-  if constexpr (format == (GlBspFormat::e))                           \
-  {                                                                   \
-    static_assert((B == (b)), "[" f "]: " #e " format is malformed"); \
+#define VERT(e, b)                                        \
+  if constexpr (format == (GlBspFormat::e))               \
+  {                                                       \
+    static_assert((B == (b)), #e " format is malformed"); \
   }
 
-#define BARE(e, t, f)                                                                 \
-  if constexpr (format == (GlBspFormat::e))                                           \
-  {                                                                                   \
-    static_assert(std::is_same_v<RawType, t>, "[" f "]: " #e " format is malformed"); \
+#define BARE(e, t)                                                        \
+  if constexpr (format == (GlBspFormat::e))                               \
+  {                                                                       \
+    static_assert(std::is_same_v<RawType, t>, #e " format is malformed"); \
   }
 
-#define PREFIX(e, t, h, f)                                                                                              \
-  if constexpr (format == (GlBspFormat::e))                                                                             \
-  {                                                                                                                     \
-    static_assert(std::is_same_v<RawType, t> && std::string_view(magic) == (h), "[" f "]: " #e " format is malformed"); \
+#define PREFIX(e, t, h)                                                                                     \
+  if constexpr (format == (GlBspFormat::e))                                                                 \
+  {                                                                                                         \
+    static_assert(std::is_same_v<RawType, t> && std::string_view(magic) == (h), #e " format is malformed"); \
   }
 
 //
@@ -884,11 +885,11 @@ constexpr uint32_t GL_VERT_31 = BIT(31);
 template <GlBspFormat format, uint32_t B, typename IndexType>
 static IndexType VertexIndex_GLBSP(const Vertex *V)
 {
-  VERT(V1, GL_VERT_15, "VertexIndex_GLBSP");
-  VERT(V2, GL_VERT_15, "VertexIndex_GLBSP");
-  VERT(V3, GL_VERT_30, "VertexIndex_GLBSP");
-  VERT(V4, GL_VERT_31, "VertexIndex_GLBSP");
-  VERT(V5, GL_VERT_31, "VertexIndex_GLBSP");
+  VERT(V1, GL_VERT_15);
+  VERT(V2, GL_VERT_15);
+  VERT(V3, GL_VERT_30);
+  VERT(V4, GL_VERT_31);
+  VERT(V5, GL_VERT_31);
 
   const auto index_normal = static_cast<IndexType>(V->index);
   const auto index_glbsp = static_cast<IndexType>(V->index_glbsp);
@@ -1063,38 +1064,83 @@ READER_A(GetSegs2_GLBSP)
 
 WRITER(PutVertices_GLBSP)
 {
-  BARE(V1, MapVertexIntegral, "PutVertices_GLBSP");
-  PREFIX(V2, MapVertexFractional, "gNd2", "PutVertices_GLBSP");
-  PREFIX(V3, MapVertexFractional, "gNd2", "PutVertices_GLBSP");
-  PREFIX(V4, MapVertexFractional, "gNd4", "PutVertices_GLBSP");
-  PREFIX(V5, MapVertexFractional, "gNd5", "PutVertices_GLBSP");
+  BARE(V1, MapVertexIntegral);
+  PREFIX(V2, MapVertexFractional, "gNd2");
+  PREFIX(V3, MapVertexFractional, "gNd2");
+  PREFIX(V4, MapVertexFractional, "gNd4");
+  PREFIX(V5, MapVertexFractional, "gNd5");
+
+  if (!std::string_view(magic).empty())
+  {
+    // All non-empty headers are 4 characters
+    io.AddToLump(&magic, 4);
+  }
+
+  for (const auto &v : data)
+  {
+    io.AddToLump(&v, sizeof(v));
+  }
 }
 
 WRITER(PutNodes_GLBSP)
 {
-  BARE(V1, MapNodeDoomBSP, "PutNodes_GLBSP");
-  BARE(V2, MapNodeDoomBSP, "PutNodes_GLBSP");
-  BARE(V3, MapNodeDoomBSP, "PutNodes_GLBSP");
-  BARE(V4, MapNodeDeePBSPV4, "PutNodes_GLBSP");
-  BARE(V5, MapNodeDeePBSPV4, "PutNodes_GLBSP");
+  BARE(V1, MapNodeDoomBSP);
+  BARE(V2, MapNodeDoomBSP);
+  BARE(V3, MapNodeDoomBSP);
+  BARE(V4, MapNodeDeePBSPV4);
+  BARE(V5, MapNodeDeePBSPV4);
+
+  if (!std::string_view(magic).empty())
+  {
+    // All non-empty headers are 4 characters
+    io.AddToLump(&magic, 4);
+  }
+
+  for (const auto &n : data)
+  {
+    io.AddToLump(&n, sizeof(n));
+  }
 }
 
 WRITER(PutSubsectors_GLBSP)
 {
-  BARE(V1, MapSubsectorDoomBSP, "PutSubsectors_GLBSP");
-  BARE(V2, MapSubsectorDoomBSP, "PutSubsectors_GLBSP");
-  PREFIX(V3, MapSubsectorGlv3, "gNd3", "PutSubsectors_GLBSP");
-  BARE(V4, MapSubsectorDeePBSPV4, "PutSubsectors_GLBSP");
-  BARE(V5, MapSubsectorGlv3, "PutSubsectors_GLBSP");
+  BARE(V1, MapSubsectorDoomBSP);
+  BARE(V2, MapSubsectorDoomBSP);
+  PREFIX(V3, MapSubsectorGlv3, "gNd3");
+  BARE(V4, MapSubsectorDeePBSPV4);
+  BARE(V5, MapSubsectorGlv3);
+
+  if (!std::string_view(magic).empty())
+  {
+    // All non-empty headers are 4 characters
+    io.AddToLump(&magic, 4);
+  }
+
+  for (const auto &ss : data)
+  {
+    io.AddToLump(&ss, sizeof(ss));
+  }
 }
 
 WRITER(PutSegs_GLBSP)
 {
-  BARE(V1, MapSegmentGlv1, "PutSegs_GLBSP");
-  BARE(V2, MapSegmentGlv1, "PutSegs_GLBSP");
-  PREFIX(V3, MapSegmentGlv3, "gNd3", "PutSegs_GLBSP");
-  BARE(V4, MapSegmentGlv4, "PutSegs_GLBSP");
-  BARE(V5, MapSegmentGlv3, "PutSegs_GLBSP");
+  BARE(V1, MapSegmentGlv1);
+  BARE(V2, MapSegmentGlv1);
+  PREFIX(V3, MapSegmentGlv3, "gNd3");
+  BARE(V4, MapSegmentGlv4);
+  BARE(V5, MapSegmentGlv3);
+
+
+  if (!std::string_view(magic).empty())
+  {
+    // All non-empty headers are 4 characters
+    io.AddToLump(&magic, 4);
+  }
+
+  for (const auto &s : data)
+  {
+    io.AddToLump(&s, sizeof(s));
+  }
 }
 
 #undef VERT
