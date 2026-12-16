@@ -27,7 +27,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <concepts>
 #include <cstdint>
 #include <string_view>
 #include <vector>
