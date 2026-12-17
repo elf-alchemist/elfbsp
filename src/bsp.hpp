@@ -290,5 +290,5 @@ void PutLeafs_DeePBSPV4(WadIO &io, const Level &level);
 
 void PutTree_ZDBSP(WadIO &io, Level &level, std::string_view lumpname, BspFormat bsp_format, bool compress);
 
-void GetTree_GLBSP(Level &level, ExtractedGlBspLumps &data);
+void GetTree_GLBSP(Level &level, ExtractedGlBspLumps &data, GlBspFormat version);
 void PutTree_GLBSP(WadIO &io, Level &level, ExtractedGlBspLumps &data, GlBspFormat version);

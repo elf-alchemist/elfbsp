@@ -91,6 +91,20 @@ Supported formats are as follows:
 * 4 -> XGL2
 * 5 -> XGL3
 
+#### `--glbsp-type`
+Forces a specific GLBSP tree lump format at build time for the Doom & Hexen map formats.
+Not applicable to the Doom 64 map format or UDMF.
+In case of overflow of the V2 format, ELFBSP will automatically promote to V5.
+The V1 variant is currently not support due to technical limits
+The default is 0, using none.
+Supported formats are as follows:
+* 0 -> None
+* 1 -> V1
+* 2 -> V2
+* 3 -> V3
+* 4 -> V4
+* 5 -> V5
+
 #### `--compress`
 Forces all relevant lump formats to use their compressed variants, instead of the normal uncompressed ones.
 That is to say, write ZNOD in place of XNOD, write ZGLN in place of XGLN, etc.

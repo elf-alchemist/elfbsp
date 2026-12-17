@@ -100,20 +100,10 @@ static inline short_angle_t VanillaSegAngle(const Segment &seg)
   return result;
 }
 
-// Must be in simple ISO8601 format
-// i.e. 1970-01-01 00:00:00.000
-static std::string TimeString(void)
-{
-  using namespace std::chrono;
-  auto now = system_clock::now();
-  return std::format("{:%F %T}", floor<milliseconds>(now));
-}
-
 //
 // Write out the full set of vertices
 //
 
-// TODO: add glbsp
 void PutVertices(WadIO &io, Level &level, bool fractional, bool include_new_verts)
 {
   const size_t vert_count = include_new_verts ? level.vertices.size() : level.num_old_vert;
@@ -1095,7 +1085,7 @@ static uint32_t CalcChecksum_GLBSP(WadIO &io, Level &level)
   return crc;
 }
 
-void GetTree_GLBSP(Level &level, GlBspFormat version, ExtractedGlBspLumps &data)
+void GetTree_GLBSP(Level &level, ExtractedGlBspLumps &data, GlBspFormat version)
 {
   switch (version)
   {
@@ -1135,6 +1125,15 @@ void GetTree_GLBSP(Level &level, GlBspFormat version, ExtractedGlBspLumps &data)
   }
 }
 
+// Must be in simple ISO8601 format
+// i.e. 1970-01-01 00:00:00.000
+static std::string TimeString(void)
+{
+  using namespace std::chrono;
+  auto now = system_clock::now();
+  return std::format("{:%F %T}", floor<milliseconds>(now));
+}
+
 static void WriteMarker_GLBSP(WadIO &io, Level &level)
 {
   std::string marker;
@@ -1161,6 +1160,7 @@ void PutTree_GLBSP(WadIO &io, Level &level, ExtractedGlBspLumps &data, GlBspForm
   switch (version)
   {
   case GlBspFormat::None:
+    // How did we get here?
     break;
   case GlBspFormat::V1:
     PutVertices_GLBSP<GlBspFormat::V1>(io, data.vertexes0);

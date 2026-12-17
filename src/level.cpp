@@ -719,6 +719,14 @@ GlBspFormat CheckFormatGLBSP(BuildInfo &ctx, Level &level, BspFormat bsp_format)
     GlBspLevelType = GlBspFormat::V5;
   }
 
+  if (GlBspLevelType >= GlBspFormat::V3 && GlBspLevelType <= GlBspFormat::V4
+      && (level.nodes.size() > LIMIT_NODE          //
+          || level.subsecs.size() > LIMIT_SUBSEC)) //
+  {
+    PrintLine(Log::NORMAL, "[{}] GLBSP overflow. Forcing GLBSP V5 node format.", __func__);
+    GlBspLevelType = GlBspFormat::V5;
+  }
+
   return GlBspLevelType;
 }
 
@@ -964,7 +972,12 @@ static BuildResult SaveLevelBinary(WadIO &io, Level &level)
   // On BSP overflow, bump to DeePBSPV4 from DoomBSP
   const BspFormat bsp_format = CheckFormatBSP(config, level);
 
-  // TODO: extract glbsp lump data here
+  // Check if needed
+  const GlBspFormat glbsp_format = CheckFormatGLBSP(config, level, bsp_format);
+
+  // Pre-emptively extract if needed
+  ExtractedGlBspLumps glbsp = {};
+  GetTree_GLBSP(level, glbsp, glbsp_format);
 
   // Copy marker wholesale
   io.CopyLump(level.lumps.label);
@@ -1001,7 +1014,11 @@ static BuildResult SaveLevelBinary(WadIO &io, Level &level)
     io.CopyLump(level.lumps.scripts);
   }
 
-  // TODO: write glbsp lumps right here
+  // Write out, if needed
+  if (glbsp_format != GlBspFormat::None)
+  {
+    PutTree_GLBSP(io, level, glbsp, glbsp_format);
+  }
 
   return level.overflows ? BuildResult::Overflow : BuildResult::Ok;
 }
