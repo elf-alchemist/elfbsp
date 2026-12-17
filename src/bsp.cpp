@@ -1058,6 +1058,8 @@ WRITER(PutVertices_GLBSP)
   PREFIX(V4, MapVertexFractional, "gNd4");
   PREFIX(V5, MapVertexFractional, "gNd5");
 
+  io.StartWritingLump(GL_VERT);
+
   if (!std::string_view(magic).empty())
   {
     // All non-empty headers are 4 characters
@@ -1077,6 +1079,8 @@ WRITER(PutNodes_GLBSP)
   BARE(V3, MapNodeDoomBSP);
   BARE(V4, MapNodeDeePBSPV4);
   BARE(V5, MapNodeDeePBSPV4);
+
+  io.StartWritingLump(GL_NODES);
 
   if (!std::string_view(magic).empty())
   {
@@ -1098,6 +1102,8 @@ WRITER(PutSubsectors_GLBSP)
   BARE(V4, MapSubsectorDeePBSPV4);
   BARE(V5, MapSubsectorGlv3);
 
+  io.StartWritingLump(GL_SSECT);
+
   if (!std::string_view(magic).empty())
   {
     // All non-empty headers are 4 characters
@@ -1118,6 +1124,8 @@ WRITER(PutSegs_GLBSP)
   BARE(V4, MapSegmentGlv4);
   BARE(V5, MapSegmentGlv3);
 
+  io.StartWritingLump(GL_SEGS);
+
   if (!std::string_view(magic).empty())
   {
     // All non-empty headers are 4 characters
@@ -1135,6 +1143,11 @@ WRITER(PutSegs_GLBSP)
 #undef PREFIX
 #undef READER
 #undef WRITER
+
+void g()
+{
+    
+}
 
 static uint32_t CalcChecksum_GLBSP(WadIO &io, Level &level)
 {
@@ -1160,44 +1173,45 @@ void GetTree_GLBSP(Level &level, ExtractedGlBspLumps &data, GlBspFormat version)
   switch (version)
   {
   case GlBspFormat::None:
+    // How did we get here?
     break;
   case GlBspFormat::V1:
     throw RuntimeException("[GetTree_GLBSP]: V1 format currently not supported.");
     GetVertexes0_GLBSP(level, data);
-    GetNodes0_GLBSP(level, data);
-    GetSubsectors0_GLBSP(level, data);
     GetSegs0_GLBSP(level, data);
+    GetSubsectors0_GLBSP(level, data);
+    GetNodes0_GLBSP(level, data);
     break;
   case GlBspFormat::V2:
     GetVertexes1_GLBSP(level, data);
-    GetNodes0_GLBSP(level, data);
-    GetSubsectors0_GLBSP(level, data);
     GetSegs0_GLBSP(level, data);
+    GetSubsectors0_GLBSP(level, data);
+    GetNodes0_GLBSP(level, data);
     break;
   case GlBspFormat::V3:
     GetVertexes1_GLBSP(level, data);
-    GetNodes0_GLBSP(level, data);
-    GetSubsectors1_GLBSP(level, data);
     GetSegs1_GLBSP<GlBspFormat::V3>(level, data);
+    GetSubsectors1_GLBSP(level, data);
+    GetNodes0_GLBSP(level, data);
     break;
   case GlBspFormat::V4:
     GetVertexes1_GLBSP(level, data);
-    GetNodes1_GLBSP(level, data);
-    GetSubsectors2_GLBSP(level, data);
     GetSegs2_GLBSP(level, data);
+    GetSubsectors2_GLBSP(level, data);
+    GetNodes1_GLBSP(level, data);
     break;
   case GlBspFormat::V5:
     GetVertexes1_GLBSP(level, data);
-    GetNodes1_GLBSP(level, data);
-    GetSubsectors1_GLBSP(level, data);
     GetSegs1_GLBSP<GlBspFormat::V5>(level, data);
+    GetSubsectors1_GLBSP(level, data);
+    GetNodes1_GLBSP(level, data);
     break;
   }
 }
 
 // Must be in simple ISO8601 format
 // i.e. 1970-01-01 00:00:00.000
-static std::string TimeString(void)
+static std::string TimeString()
 {
   using namespace std::chrono;
   auto now = system_clock::now();
@@ -1209,17 +1223,18 @@ static void WriteMarker_GLBSP(WadIO &io, Level &level)
   std::string marker;
   uint32_t crc = CalcChecksum_GLBSP(io, level);
   auto name = io.LumpName(level.lumps.label);
+
+  // why not string_view????
+  // lemme tell you why, its because this function is cursed and string lifetimes are evil
+  // the day that the C++ standard committee ceases existence in their mortal coil will be the day that mother earth will finally heal
+  // the phrase "i have seen happier men at the gallows" comes to mind when thinking about how sad and miserable it is to program in C++-heavy C++
   auto gl_name = io.GlBspHeaderName(level.lumps.label);
 
   io.StartWritingLump(gl_name);
-  if (gl_name == GL_LEVEL)
-  {
-    marker += std::format("LEVEL={}\n", name);
-  }
+  marker += std::format("LEVEL={}\n", name);
   marker += std::format("BUILDER={}\n", PROJECT_STRING);
   marker += std::format("CHECKSUM=0x{:08x}\n", crc);
   marker += std::format("TIME={}\n", TimeString());
-
   io.AddToLump(marker.c_str(), marker.size());
 }
 
@@ -1234,33 +1249,33 @@ void PutTree_GLBSP(WadIO &io, Level &level, ExtractedGlBspLumps &data, GlBspForm
     break;
   case GlBspFormat::V1:
     PutVertices_GLBSP<GlBspFormat::V1>(io, data.vertexes0);
-    PutNodes_GLBSP<GlBspFormat::V1>(io, data.nodes0);
-    PutSubsectors_GLBSP<GlBspFormat::V1>(io, data.subsectors0);
     PutSegs_GLBSP<GlBspFormat::V1>(io, data.segs0);
+    PutSubsectors_GLBSP<GlBspFormat::V1>(io, data.subsectors0);
+    PutNodes_GLBSP<GlBspFormat::V1>(io, data.nodes0);
     break;
   case GlBspFormat::V2:
     PutVertices_GLBSP<GlBspFormat::V2, "gNd2">(io, data.vertexes1);
-    PutNodes_GLBSP<GlBspFormat::V2>(io, data.nodes0);
-    PutSubsectors_GLBSP<GlBspFormat::V2>(io, data.subsectors0);
     PutSegs_GLBSP<GlBspFormat::V2>(io, data.segs0);
+    PutSubsectors_GLBSP<GlBspFormat::V2>(io, data.subsectors0);
+    PutNodes_GLBSP<GlBspFormat::V2>(io, data.nodes0);
     break;
   case GlBspFormat::V3:
     PutVertices_GLBSP<GlBspFormat::V3, "gNd2">(io, data.vertexes1);
-    PutNodes_GLBSP<GlBspFormat::V3>(io, data.nodes0);
-    PutSubsectors_GLBSP<GlBspFormat::V3, "gNd3">(io, data.subsectors1);
     PutSegs_GLBSP<GlBspFormat::V3, "gNd3">(io, data.segs1);
+    PutSubsectors_GLBSP<GlBspFormat::V3, "gNd3">(io, data.subsectors1);
+    PutNodes_GLBSP<GlBspFormat::V3>(io, data.nodes0);
     break;
   case GlBspFormat::V4:
     PutVertices_GLBSP<GlBspFormat::V4, "gNd4">(io, data.vertexes1);
-    PutNodes_GLBSP<GlBspFormat::V4>(io, data.nodes1);
-    PutSubsectors_GLBSP<GlBspFormat::V4>(io, data.subsectors2);
     PutSegs_GLBSP<GlBspFormat::V4>(io, data.segs2);
+    PutSubsectors_GLBSP<GlBspFormat::V4>(io, data.subsectors2);
+    PutNodes_GLBSP<GlBspFormat::V4>(io, data.nodes1);
     break;
   case GlBspFormat::V5:
     PutVertices_GLBSP<GlBspFormat::V5, "gNd5">(io, data.vertexes1);
-    PutNodes_GLBSP<GlBspFormat::V5>(io, data.nodes1);
-    PutSubsectors_GLBSP<GlBspFormat::V5>(io, data.subsectors1);
     PutSegs_GLBSP<GlBspFormat::V5>(io, data.segs1);
+    PutSubsectors_GLBSP<GlBspFormat::V5>(io, data.subsectors1);
+    PutNodes_GLBSP<GlBspFormat::V5>(io, data.nodes1);
     break;
   }
 }

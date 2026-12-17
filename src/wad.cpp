@@ -316,13 +316,13 @@ bool WadIO::LevelHasLump(size_t lump_index, std::string_view name) const
   return this->LevelLookupLump(lump_index, name) != NO_INDEX;
 }
 
-std::string_view WadIO::GlBspHeaderName(size_t lump_index) const
+std::string WadIO::GlBspHeaderName(size_t lump_index) const
 {
   SYS_ASSERT(lump_index < this->NumLumps());
   auto map_name = this->LumpName(lump_index);
   if (map_name.size() > 5)
   {
-    return GL_LEVEL;
+    return std::string(GL_LEVEL);
   }
   else
   {

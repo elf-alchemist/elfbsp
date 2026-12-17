@@ -92,7 +92,7 @@ public:
   std::vector<T> ReadLevelLump(size_t lump_index, std::string_view name);
 
   // Handle GlBsp lumps
-  std::string_view GlBspHeaderName(size_t lump_index) const;
+  std::string GlBspHeaderName(size_t lump_index) const;
   bool IsGlBspLump(size_t lump_index) const;
   size_t GlBspLastLump(size_t lump_index) const;
 

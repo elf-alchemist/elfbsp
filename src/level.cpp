@@ -884,7 +884,11 @@ static BuildResult SaveLevelBinary(WadIO &io, Level &level)
 
   // Pre-emptively extract if needed
   ExtractedGlBspLumps glbsp = {};
-  GetTree_GLBSP(level, glbsp, glbsp_format);
+
+  if (glbsp_format != GlBspFormat::None)
+  {
+    GetTree_GLBSP(level, glbsp, glbsp_format);
+  }
 
   // Copy marker wholesale
   const size_t lump = level.lumps.label;
