@@ -72,9 +72,6 @@ static uint32_t WhatLevelPart(const std::string_view name)
   return 0;
 }
 
-static const std::string_view TEXTMAP = "TEXTMAP";
-static const std::string_view ENDMAP = "ENDMAP";
-
 //------------------------------------------------------------------------
 //  WAD Reading Interface
 //------------------------------------------------------------------------
@@ -197,7 +194,7 @@ bool WadIO::IsLevelTextmapFormat(size_t lump_index) const
     return false;
   }
 
-  return (TEXTMAP == this->LumpName(lump_index + 1));
+  return (UL_TEXTMAP == this->LumpName(lump_index + 1));
 }
 
 bool WadIO::IsLevel(size_t lump_index) const
@@ -274,7 +271,7 @@ size_t WadIO::LevelLastLump(size_t lump_index) const
     while (count < MAX_LUMPS_IN_A_LEVEL              //
            && lump_index + count < this->NumLumps()) //
     {
-      if (ENDMAP == this->LumpName(lump_index + count))
+      if (UL_ENDMAP == this->LumpName(lump_index + count))
       {
         count++;
         break;
@@ -325,7 +322,7 @@ std::string_view WadIO::GlBspHeaderName(size_t lump_index) const
   auto map_name = this->LumpName(lump_index);
   if (map_name.size() > 5)
   {
-    return "GL_LEVEL";
+    return GL_LEVEL;
   }
   else
   {
@@ -337,11 +334,11 @@ bool WadIO::IsGlBspLump(size_t lump_index) const
 {
   if (lump_index >= this->NumLumps()) return false;
   auto name = this->LumpName(lump_index);
-  return (name == "GL_VERT"     //
-          || name == "GL_SEGS"  //
-          || name == "GL_SSECT" //
-          || name == "GL_NODES" //
-          || name == "GL_PVS"); //
+  return (name == GL_VERT     //
+          || name == GL_SEGS  //
+          || name == GL_SSECT //
+          || name == GL_NODES //
+          || name == GL_PVS); //
 }
 
 size_t WadIO::GlBspLastLump(size_t lump_index) const

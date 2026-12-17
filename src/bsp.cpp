@@ -853,11 +853,11 @@ struct FixedString
 // Data IO
 //
 
-#define READER_A(name) static void name(Level &level, ExtractedGlBspLumps &data)
+#define READER_A(name) static void name(const Level &level, ExtractedGlBspLumps &data)
 
 #define READER_B(name)          \
   template <GlBspFormat format> \
-  static void name(Level &level, ExtractedGlBspLumps &data)
+  static void name(const Level &level, ExtractedGlBspLumps &data)
 
 #define WRITER(name)                                                      \
   template <GlBspFormat format, FixedString magic = "", typename RawType> \
@@ -1037,13 +1037,12 @@ READER_B(GetSegs1_GLBSP)
 
 READER_A(GetSegs2_GLBSP)
 {
-  constexpr auto gl_vert = GL_VERT_31;
   MapSegmentGlv4 s2 = {};
 
   for (const auto &s : level.segs)
   {
-    s2.start = VertexIndex_GLBSP<GlBspFormat::V4, gl_vert, uint32_t>(s->start);
-    s2.end = VertexIndex_GLBSP<GlBspFormat::V4, gl_vert, uint32_t>(s->end);
+    s2.start = VertexIndex_GLBSP<GlBspFormat::V4, GL_VERT_31, uint32_t>(s->start);
+    s2.end = VertexIndex_GLBSP<GlBspFormat::V4, GL_VERT_31, uint32_t>(s->end);
     s2.linedef = GetLittleEndian(IndexToShort(s->linedef ? s->linedef->index : NO_INDEX));
     s2.flip = s->side;
 
@@ -1118,7 +1117,6 @@ WRITER(PutSegs_GLBSP)
   PREFIX(V3, MapSegmentGlv3, "gNd3");
   BARE(V4, MapSegmentGlv4);
   BARE(V5, MapSegmentGlv3);
-
 
   if (!std::string_view(magic).empty())
   {
@@ -1214,7 +1212,7 @@ static void WriteMarker_GLBSP(WadIO &io, Level &level)
   auto gl_name = io.GlBspHeaderName(level.lumps.label);
 
   io.StartWritingLump(gl_name);
-  if (gl_name == "GL_LEVEL")
+  if (gl_name == GL_LEVEL)
   {
     marker += std::format("LEVEL={}\n", name);
   }

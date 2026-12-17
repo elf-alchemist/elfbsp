@@ -937,7 +937,7 @@ static BuildResult SaveLevelTextMap(WadIO &io, Level &level)
   io.CopyLump(lump);
 
   // duh.
-  io.LevelCopyLump(lump, "TEXTMAP");
+  io.LevelCopyLump(lump, UL_TEXTMAP);
 
   if (!level.skip_bsp)
   {
@@ -960,7 +960,7 @@ static BuildResult SaveLevelTextMap(WadIO &io, Level &level)
   io.LevelCopyLump(lump, "LIGHTMAP");
 
   // Finish
-  io.CreateEmptyLump("ENDMAP");
+  io.CreateEmptyLump(UL_ENDMAP);
 
   return BuildResult::Ok;
 }

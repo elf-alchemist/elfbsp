@@ -28,7 +28,7 @@ void Level::SetLumps(WadIO &io, size_t label_index)
   this->lumps.label = label_index;
   this->map_format = io.LevelFormat(this->lumps.label);
 
-  this->lumps.textmap = io.LevelLookupLump(this->lumps.label, "TEXTMAP");
+  this->lumps.textmap = io.LevelLookupLump(this->lumps.label, UL_TEXTMAP);
   this->lumps.things = io.LevelLookupLump(this->lumps.label, "THINGS");
   this->lumps.linedefs = io.LevelLookupLump(this->lumps.label, "LINEDEFS");
   this->lumps.sidedefs = io.LevelLookupLump(this->lumps.label, "SIDEDEFS");
