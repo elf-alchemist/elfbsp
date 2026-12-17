@@ -42,11 +42,11 @@ The ZDBSP family of formats is a more "modern" set compared to the previous two,
 | XGL2/ZGL2 | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | :heavy_check_mark: |
 | XGL3/ZGL3 | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | :heavy_check_mark: |
 | —         | —                  | —                  | —                  | —                  | —                  | —                  |
-| GL V1     | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
-| GL V2     | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
-| GL V3     | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
-| GL V4     | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
-| GL V5     | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
+| GL V1     | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | N/A                |
+| GL V2     | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | N/A                |
+| GL V3     | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | N/A                |
+| GL V4     | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | N/A                |
+| GL V5     | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | N/A                |
 | —         | —                  | —                  | —                  | —                  | —                  | —                  |
 | Blockmap  | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | XBM1      | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |

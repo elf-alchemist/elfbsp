@@ -1060,7 +1060,7 @@ static BuildResult SaveLevelTextMap(WadIO &io, Level &level)
   }
 
   // Finish
-  io.CreateEmptyLump("ENDMAP");
+  io.CreateEmptyLump(UL_ENDMAP);
 
   return BuildResult::Ok;
 }

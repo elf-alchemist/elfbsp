@@ -557,6 +557,23 @@ static int32_t ParseLongArgument(std::string name, const int32_t argc, const cha
     config.bsp_format = val;
     used = 1;
   }
+  else if (name == "--glbsp-type")
+  {
+    if (argc < 1 || !isdigit(argv[0][0]))
+    {
+      throw RuntimeException("missing value for '--glbsp-type' option");
+    }
+
+    const auto val = static_cast<GlBspFormat>(std::stoi(argv[0]));
+
+    if (val < GlBspFormat::MIN || val > GlBspFormat::MAX)
+    {
+      throw RuntimeException("illegal value for '--glbsp-type' option");
+    }
+
+    config.glbsp_format = val;
+    used = 1;
+  }
   else if (name == "--bmap")
   {
     if (argc < 1 || !isdigit(argv[0][0]))

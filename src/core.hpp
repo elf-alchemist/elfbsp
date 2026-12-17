@@ -438,6 +438,16 @@ enum class MapFormat
   UDMF,
 };
 
+constexpr std::string_view GL_LEVEL = "GL_LEVEL";
+constexpr std::string_view GL_VERT = "GL_VERT";
+constexpr std::string_view GL_NODES = "GL_NODES";
+constexpr std::string_view GL_SSECT = "GL_SSECT";
+constexpr std::string_view GL_SEGS = "GL_SEGS";
+constexpr std::string_view GL_PVS = "GL_PVS";
+
+constexpr std::string_view UL_TEXTMAP = "TEXTMAP";
+constexpr std::string_view UL_ENDMAP = "ENDMAP";
+
 struct MapVertexIntegral
 {
   int16_t x;
