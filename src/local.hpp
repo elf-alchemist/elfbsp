@@ -69,7 +69,7 @@ struct Vertex
   // vertices has occurred.
   size_t index;
 
-  // glbsp trees use a separate iondex pool, marked by a high bit
+  // glbsp trees use a separate index pool, marked by a high bit
   // only valid for (is_new == true), otherwise -1
   size_t index_glbsp = NO_INDEX;
 
