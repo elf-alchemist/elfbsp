@@ -154,8 +154,6 @@ constexpr size_t NO_INDEX = static_cast<size_t>(-1);
 constexpr uint16_t NO_INDEX_INT16 = static_cast<uint16_t>(-1);
 constexpr uint32_t NO_INDEX_INT32 = static_cast<uint32_t>(-1);
 
-constexpr time_t NO_TIME = static_cast<time_t>(-1);
-
 constexpr size_t WAD_LUMP_NAME = 8;
 
 constexpr size_t MSG_BUFFER_LENGTH = 1024;
@@ -339,7 +337,7 @@ inline int32_t StringCaseCmp(const char *s1, const char *s2)
 //
 // a case-sensitive compare
 //
-constexpr int32_t StringCmp(const char *s1, const char *s2)
+inline int32_t StringCmp(const char *s1, const char *s2)
 {
   SYS_ASSERT(s1 && s2);
   return strcmp(s1, s2) == 0;
