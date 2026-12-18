@@ -91,10 +91,16 @@ public:
   template <typename T>
   std::vector<T> ReadLevelLump(size_t lump_index, std::string_view name);
 
+  // TODO: merge GlBsp+DLight handlers into one set?
   // Handle GlBsp lumps
   std::string GlBspHeaderName(size_t lump_index) const;
   bool IsGlBspLump(size_t lump_index) const;
   size_t GlBspLastLump(size_t lump_index) const;
+
+  // Handle DLight lumps
+  std::string DLightHeaderName(size_t lump_index) const;
+  bool IsDLightLump(size_t lump_index) const;
+  size_t DLightLastLump(size_t lump_index) const;
 
   // Write operations
   void SafeWrite(const void *buffer, size_t size);
