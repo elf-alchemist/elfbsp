@@ -287,6 +287,7 @@ Vertex *NewVertexFromSplitSeg(Level &level, const Segment &seg, double x, double
   vert.x = x;
   vert.y = y;
 
+  vert.index_glbsp = (vert.index - level.num_new_vert);
   vert.is_new = true;
   vert.is_used = true;
   level.num_new_vert++;

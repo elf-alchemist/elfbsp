@@ -25,6 +25,7 @@
 
 #include "core.hpp"
 #include "local.hpp"
+#include <vector>
 
 //
 // DoomBSP
@@ -147,18 +148,64 @@ struct MapSegmentXGL2
 
 struct MapNodeXGL3
 {
-  int32_t x, y;         // starting point
-  int32_t dx, dy;       // offset to ending point
+  fixed_t x, y;         // starting point
+  fixed_t dx, dy;       // offset to ending point
   MapBoundBox b1, b2;   // bounding rectangles
   uint32_t right, left; // children: Node or SSector (if high bit is set)
+} PACKEDATTR;
+
+//
+// glBSP
+// * legacy format, hardly supported outside of old GL ports
+// * compared to vanilla, some types were raise to 32bit
+// * convex minisegs are always required
+// * each version (V1->V2->V3->V4->V5) builds on top of the previous
+//
+
+constexpr uint16_t GL_V1_VERT = BIT(15);
+constexpr uint32_t GL_V3_VERT = BIT(30);
+constexpr uint32_t GL_V5_VERT = BIT(31);
+
+struct MapSubsectorGlv3
+{
+  uint32_t num;   // number of Segs in this Sub-Sector
+  uint32_t first; // first Seg
+} PACKEDATTR;
+
+struct MapSegmentGlv1
+{
+  uint16_t start;   // from this vertex...
+  uint16_t end;     // ... to this vertex
+  uint16_t linedef; // linedef that this seg goes along
+  uint16_t flip;    // true if not the same direction as linedef
+  uint16_t partner; // partner segment, islands!
+} PACKEDATTR;
+
+struct MapSegmentGlv3
+{
+  uint32_t start;   // from this vertex...
+  uint32_t end;     // ... to this vertex
+  uint16_t linedef; // linedef that this seg goes along
+  uint16_t flip;    // true if not the same direction as linedef
+  uint32_t partner; // partner segment, islands!
+} PACKEDATTR;
+
+struct MapSegmentGlv4
+{
+  uint32_t start;   // from this vertex...
+  uint32_t end;     // ... to this vertex
+  uint16_t linedef; // linedef that this seg goes along
+  uint16_t flip;    // true if not the same direction as linedef
 } PACKEDATTR;
 
 static_size(MapNodeDoomBSP, 28);
 static_size(MapSubsectorDoomBSP, 4);
 static_size(MapSegmentDoomBSP, 12);
+
 static_size(MapNodeDeePBSPV4, 32);
 static_size(MapSubsectorDeePBSPV4, 6);
 static_size(MapSegmentDeePBSPV4, 16);
+
 static_size(MapVertexXNOD, 8);
 static_size(MapNodeXNOD, 32);
 static_size(MapSubsectorXNOD, 4);
@@ -166,6 +213,34 @@ static_size(MapSegmentXNOD, 11);
 static_size(MapSegmentXGLN, 11);
 static_size(MapSegmentXGL2, 13);
 static_size(MapNodeXGL3, 40);
+
+// MapVertexGlv1 identical to MapVertexIntegral
+// MapVertexGlv2 identical to MapVertexFractional (+ header)
+// MapNodeGlv1 identical to MapNodeDoomBSP
+// MapNodeGlv4 identical to MapNodeDeePBSPV4
+// MapSubsectorGlv1 identical to MapSubsectorDoomBSP
+// MapSubsectorGlv4 identical to MapSubsectorDeePBSPV4
+static_size(MapSubsectorGlv3, 8);
+static_size(MapSegmentGlv1, 10);
+static_size(MapSegmentGlv3, 16);
+static_size(MapSegmentGlv4, 12);
+
+struct ExtractedGlBspLumps
+{
+  std::vector<MapVertexIntegral> vertexes0;
+  std::vector<MapVertexFractional> vertexes1;
+
+  std::vector<MapNodeDoomBSP> nodes0;
+  std::vector<MapNodeDeePBSPV4> nodes1;
+
+  std::vector<MapSubsectorDoomBSP> subsectors0;
+  std::vector<MapSubsectorGlv3> subsectors1;
+  std::vector<MapSubsectorDeePBSPV4> subsectors2;
+
+  std::vector<MapSegmentGlv1> segs0;
+  std::vector<MapSegmentGlv3> segs1;
+  std::vector<MapSegmentGlv4> segs2;
+};
 
 // put all the segs in each subsector into clockwise order, and renumber
 // the seg indices.
@@ -195,6 +270,8 @@ void PutReject(WadIO &io, Level &level);
 // some format overlap between them
 void SortSegs(Level &level);
 
+//-----------------------------------------------------------------------------
+
 void PutVertices(WadIO &io, Level &level, bool fractional, bool include_new_verts);
 
 void PutSegs_DoomBSP(WadIO &io, const Level &level);
@@ -208,3 +285,6 @@ void PutNodes_DeePBSPV4(WadIO &io, const Level &level);
 void PutLeafs_DeePBSPV4(WadIO &io, const Level &level);
 
 void PutTree_ZDBSP(WadIO &io, Level &level, std::string_view lumpname, BspFormat bsp_format, bool compress);
+
+void GetTree_GLBSP(Level &level, ExtractedGlBspLumps &data, GlBspFormat version);
+void PutTree_GLBSP(WadIO &io, Level &level, ExtractedGlBspLumps &data, GlBspFormat version);
