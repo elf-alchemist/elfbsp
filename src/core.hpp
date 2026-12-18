@@ -445,6 +445,13 @@ constexpr std::string_view GL_SSECT = "GL_SSECT";
 constexpr std::string_view GL_SEGS = "GL_SEGS";
 constexpr std::string_view GL_PVS = "GL_PVS";
 
+constexpr std::string_view LM_LEVEL = "LM_LEVEL";
+constexpr std::string_view LM_CELLS = "LM_CELLS";
+constexpr std::string_view LM_SUN = "LM_SUN";
+constexpr std::string_view LM_SURFS = "LM_SURFS";
+constexpr std::string_view LM_TXCRD = "LM_TXCRD";
+constexpr std::string_view LM_LMAPS = "LM_LMAPS";
+
 constexpr std::string_view UL_TEXTMAP = "TEXTMAP";
 constexpr std::string_view UL_ENDMAP = "ENDMAP";
 

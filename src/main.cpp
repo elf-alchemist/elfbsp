@@ -162,6 +162,12 @@ static void VisitFile(std::string_view filename)
         {
           current = wad.GlBspLastLump(current) + 1;
         }
+
+        // Skip DLight lumps
+        if (wad.LumpName(current) == wad.DLightHeaderName(level.lumps.label))
+        {
+          current = wad.DLightLastLump(current) + 1;
+        }
       }
       else
       {
