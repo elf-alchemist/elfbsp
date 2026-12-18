@@ -1050,7 +1050,7 @@ WRITER(PutSubsectors_GLBSP)
 
   for (const auto &ss : data)
   {
-    io.AddToLump(&ss, sizeof(ss));
+    io.AddToLump(&ss, sizeof(RawTypes));
   }
 }
 
@@ -1081,11 +1081,6 @@ WRITER(PutSegs_GLBSP)
 #undef PREFIX
 #undef READER
 #undef WRITER
-
-void g()
-{
-    
-}
 
 static uint32_t CalcChecksum_GLBSP(WadIO &io, Level &level)
 {
