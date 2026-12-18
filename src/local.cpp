@@ -375,34 +375,7 @@ Sector &Level::NewSector()
 
 Mobj &Level::NewThing()
 {
-  auto *T = this->things.emplace_back(std::make_unique<Mobj>()).get();
-  T->index = this->things.size() - 1;
-  return *T;
-}
-
-Segment &Level::NewSeg()
-{
-  return *this->segs.emplace_back(std::make_unique<Segment>());
-}
-
-Subsector &Level::NewSubsec()
-{
-  return *this->subsecs.emplace_back(std::make_unique<Subsector>());
-}
-
-Node &Level::NewNode()
-{
-  return *this->nodes.emplace_back(std::make_unique<Node>());
-}
-
-WallTip &Level::NewWallTip()
-{
-  return *this->walltips.emplace_back(std::make_unique<WallTip>());
-}
-
-Intersection &Level::NewIntersection()
-{
-  return *this->intercuts.emplace_back(std::make_unique<Intersection>());
+  return *this->things.emplace_back(std::make_unique<Mobj>()).get();
 }
 
 /* ----- free routines ---------------------------- */
@@ -430,29 +403,4 @@ void Level::FreeSectors()
 void Level::FreeThings()
 {
   this->things.clear();
-}
-
-void Level::FreeSegs()
-{
-  this->segs.clear();
-}
-
-void Level::FreeSubsecs()
-{
-  this->subsecs.clear();
-}
-
-void Level::FreeNodes()
-{
-  this->nodes.clear();
-}
-
-void Level::FreeWallTips()
-{
-  this->walltips.clear();
-}
-
-void Level::FreeIntersections()
-{
-  this->intercuts.clear();
 }

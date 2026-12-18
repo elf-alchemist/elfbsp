@@ -21,12 +21,13 @@
 #pragma once
 
 #include "local.hpp"
+#include "node.hpp"
 #include "wad.hpp"
 
 void AnalysisSetup_BSP(std::string_view filename);
 void AnalysisSetup_Blockmap(std::string_view filename);
 
-void AnalysisGenerate_BSP(const WadIO &io, Level &level);
+void AnalysisGenerate_BSP(const WadIO &io, Level &level, BuilderBSP &builder);
 void AnalysisGenerate_Blockmap(const WadIO &io, const Level &level, byte &best_x, byte &best_y, bool &doing_zero);
 
 void AnalysisWrite_BSP(std::string_view filename);

@@ -25,77 +25,11 @@
 #include "core.hpp"
 #include "info.hpp"
 #include "local.hpp"
+#include "node.hpp"
 
 #include <algorithm>
 #include <cstring>
 #include <vector>
-
-bool CheckLinedefInsideBox(int xmin, int ymin, int xmax, int ymax, int x1, int y1, int x2, int y2)
-{
-  int count = 2;
-
-  for (;;)
-  {
-    if (y1 > ymax)
-    {
-      if (y2 > ymax) return false;
-
-      x1 = x1 + ((x2 - x1) * (ymax - y1) / (y2 - y1));
-      y1 = ymax;
-
-      count = 2;
-      continue;
-    }
-
-    if (y1 < ymin)
-    {
-      if (y2 < ymin) return false;
-
-      x1 = x1 + ((x2 - x1) * (ymin - y1) / (y2 - y1));
-      y1 = ymin;
-
-      count = 2;
-      continue;
-    }
-
-    if (x1 > xmax)
-    {
-      if (x2 > xmax) return false;
-
-      y1 = y1 + ((y2 - y1) * (xmax - x1) / (x2 - x1));
-      x1 = xmax;
-
-      count = 2;
-      continue;
-    }
-
-    if (x1 < xmin)
-    {
-      if (x2 < xmin) return false;
-
-      y1 = y1 + ((y2 - y1) * (xmin - x1) / (x2 - x1));
-      x1 = xmin;
-
-      count = 2;
-      continue;
-    }
-
-    count--;
-
-    if (count == 0)
-    {
-      break;
-    }
-
-    // swap end points
-    using std::swap;
-    swap(x1, x2);
-    swap(y1, y2);
-  }
-
-  // linedef touches block
-  return true;
-}
 
 //------------------------------------------------------------------------
 // LEVEL : Level structure read/write functions.
@@ -178,8 +112,6 @@ static void GetVertices_Integral(WadIO &io, Level &level)
     v.x = ShortToFloat(GetLittleEndian(raw.x));
     v.y = ShortToFloat(GetLittleEndian(raw.y));
   }
-
-  level.num_old_vert = level.vertices.size();
 }
 
 static void GetVertices_Fractional(WadIO &io, Level &level)
@@ -194,12 +126,9 @@ static void GetVertices_Fractional(WadIO &io, Level &level)
   for (const auto &raw : lump)
   {
     auto &v = level.NewVertex();
-
     v.x = static_cast<double>(GetLittleEndian(raw.x)) / FRACFACTOR;
     v.y = static_cast<double>(GetLittleEndian(raw.y)) / FRACFACTOR;
   }
-
-  level.num_old_vert = level.vertices.size();
 }
 
 static void GetSectors_Doom(WadIO &io, Level &level)
@@ -237,7 +166,7 @@ static void GetThings_Doom(WadIO &io, Level &level)
 
     t.x = GetLittleEndian(raw.x);
     t.y = GetLittleEndian(raw.y);
-    t.type = doomednum;
+    t.ednum = doomednum;
   }
 }
 
@@ -286,14 +215,6 @@ static void GetLinedefs_Doom(WadIO &io, Level &level)
     l.left = level.SafeLookupSidedef(GetLittleEndian(raw.left));
     l.special = GetLittleEndian(raw.special);
     l.id = GetLittleEndian(raw.tag);
-
-    l.start->is_used = true;
-    l.end->is_used = true;
-
-    if (HAS_BIT(GetLittleEndian(raw.flags), MLF_TWOSIDED))
-    {
-      l.effects |= FX_TwoSided;
-    }
 
     ValidateLinedef(l);
 
@@ -369,7 +290,8 @@ static void GetThings_Hexen(WadIO &io, Level &level)
 
     t.x = GetLittleEndian(raw.x);
     t.y = GetLittleEndian(raw.y);
-    t.type = doomednum;
+    t.polynum = GetLittleEndian(raw.angle);
+    t.ednum = doomednum;
   }
 }
 
@@ -391,14 +313,6 @@ static void GetLinedefs_Hexen(WadIO &io, Level &level)
     l.special = raw.special;
     l.right = level.SafeLookupSidedef(GetLittleEndian(raw.right));
     l.left = level.SafeLookupSidedef(GetLittleEndian(raw.left));
-
-    l.start->is_used = true;
-    l.end->is_used = true;
-
-    if (HAS_BIT(GetLittleEndian(raw.flags), MLF_HEXEN_TWOSIDED))
-    {
-      l.effects |= FX_TwoSided;
-    }
 
     ValidateLinedef(l);
 
@@ -509,19 +423,11 @@ static void GetLinedefs_Doom64(WadIO &io, Level &level)
     l.right = level.SafeLookupSidedef(GetLittleEndian(raw.right));
     l.left = level.SafeLookupSidedef(GetLittleEndian(raw.left));
 
-    l.start->is_used = true;
-    l.end->is_used = true;
-
-    const auto flags = GetLittleEndian(raw.flags);
-
-    if (HAS_BIT(flags, MLF_DOOM64_TWOSIDED))
-    {
-      l.effects |= FX_TwoSided;
-    }
-
     ValidateLinedef(l);
 
     if (!config.effects) continue;
+
+    const auto flags = GetLittleEndian(raw.flags);
 
     if (HAS_BIT(flags, MLF_DOOM64_NO_BLOCKMAP))
     {
@@ -553,14 +459,13 @@ static void GetThings_Doom64(WadIO &io, Level &level)
 
     t.x = GetLittleEndian(raw.x);
     t.y = GetLittleEndian(raw.y);
-    t.type = doomednum;
+    t.ednum = doomednum;
   }
 }
 
 static void GetVertices_UDMF(Level &level)
 {
-  level.num_old_vert = level.udmf_vertex.size();
-  level.vertices.reserve(level.num_old_vert);
+  level.vertices.reserve(level.udmf_vertex.size());
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -636,14 +541,6 @@ static void GetLinedefs_UDMF(Level &level)
     l.special = u_linedef.special;
     l.id = u_linedef.id;
 
-    l.start->is_used = true;
-    l.end->is_used = true;
-
-    if (HAS_BIT(u_linedef.flags, ULF_TwoSided))
-    {
-      l.effects |= FX_TwoSided;
-    }
-
     ValidateLinedef(l);
   }
 }
@@ -666,7 +563,7 @@ static void GetThings_UDMF(Level &level)
     auto &t = level.NewThing();
     t.x = u_thing.x;
     t.y = u_thing.y;
-    t.type = doomednum;
+    t.ednum = doomednum;
   }
 }
 
@@ -779,7 +676,7 @@ static bool LoadLevel(WadIO &io, Level &level)
     GetSidedefs_Doom(io, level);
     GetLinedefs_Doom(io, level);
     GetThings_Doom(io, level);
-    PruneVerticesAtEnd(level);
+    PrepareVertices(level);
     break;
   case MapFormat::Hexen:
     GetVertices_Integral(io, level);
@@ -787,7 +684,7 @@ static bool LoadLevel(WadIO &io, Level &level)
     GetSidedefs_Doom(io, level);
     GetLinedefs_Hexen(io, level);
     GetThings_Hexen(io, level);
-    PruneVerticesAtEnd(level);
+    PrepareVertices(level);
     break;
   case MapFormat::PSX_Doom:
     GetVertices_Fractional(io, level);
@@ -795,7 +692,7 @@ static bool LoadLevel(WadIO &io, Level &level)
     GetSidedefs_Doom(io, level);
     GetLinedefs_Doom(io, level);
     GetThings_Doom(io, level);
-    PruneVerticesAtEnd(level);
+    PrepareVertices(level);
     break;
   case MapFormat::PSX_FinalDoom:
     GetVertices_Fractional(io, level);
@@ -803,7 +700,7 @@ static bool LoadLevel(WadIO &io, Level &level)
     GetSidedefs_PSXFinalDoom(io, level);
     GetLinedefs_Doom(io, level);
     GetThings_Doom(io, level);
-    PruneVerticesAtEnd(level);
+    PrepareVertices(level);
     break;
   case MapFormat::Doom64:
     GetVertices_Fractional(io, level);
@@ -811,7 +708,7 @@ static bool LoadLevel(WadIO &io, Level &level)
     GetSidedefs_PSXFinalDoom(io, level);
     GetLinedefs_Doom64(io, level);
     GetThings_Doom64(io, level);
-    PruneVerticesAtEnd(level);
+    PrepareVertices(level);
     break;
   case MapFormat::UDMF:
     ParseUDMF(io, level);
@@ -836,11 +733,6 @@ static bool LoadLevel(WadIO &io, Level &level)
   {
     return false;
   }
-
-  DetectOverlappingVertices(level);
-  DetectOverlappingLines(level);
-
-  CalculateWallTips(level);
 
   // -JL- Find sectors containing polyobjs
   switch (level.map_format)
@@ -1220,8 +1112,6 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
   level.FreeSegs();
   level.FreeSubsecs();
   level.FreeNodes();
-  level.FreeWallTips();
-  level.FreeIntersections();
 
   if (config.analysis_bsp) AnalysisWrite_BSP(filename);
   if (config.analysis_blockmap) AnalysisWrite_Blockmap(filename);

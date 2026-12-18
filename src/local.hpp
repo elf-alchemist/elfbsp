@@ -30,35 +30,8 @@
 #include <vector>
 
 //------------------------------------------------------------------------
-// BLOCKMAP : Generate the blockmap
-//------------------------------------------------------------------------
-
-// utility routines...
-bool CheckLinedefInsideBox(int xmin, int ymin, int xmax, int ymax, int x1, int y1, int x2, int y2);
-
-//------------------------------------------------------------------------
 // LEVEL : Level structures & read/write functions.
 //------------------------------------------------------------------------
-
-struct Node;
-struct Quadtree;
-
-// a wall-tip is where a wall meets a vertex
-struct WallTip
-{
-  // link in list.  List is kept in ANTI-clockwise order.
-  WallTip *next;
-  WallTip *prev;
-
-  // angle that line makes at vertex (degrees).
-  double angle;
-
-  // whether each side of wall is OPEN or CLOSED.
-  // left is the side of increasing angles, whereas
-  // right is the side of decreasing angles.
-  bool open_left;
-  bool open_right;
-};
 
 struct Vertex
 {
@@ -78,21 +51,7 @@ struct Vertex
 
   // when building normal nodes, unused vertices will be pruned.
   bool is_used;
-
-  // usually nullptr, unless this vertex occupies the same location as a
-  // previous vertex.
-  Vertex *overlap;
-
-  // list of wall-tips
-  WallTip *tip_set;
 };
-
-// check whether a line with the given delta coordinates from this
-// vertex is open or closed.  If there exists a walltip at same
-// angle, it is closed, likewise if line is in void space.
-bool CheckOpen(const Vertex &vertex, double dx, double dy);
-
-bool Overlaps(const Vertex &vertex, const Vertex &other);
 
 struct Sector
 {
@@ -146,14 +105,10 @@ struct Linedef
 
   int32_t special; //
   int32_t id;      //
+  int32_t poly_id; //
 
   uint32_t effects = FX_Nothing;
   SegmentRotation angle = FX_DoNotRotate;
-
-  // normally nullptr, except when this linedef directly overlaps an earlier
-  // one (a rarely-used trick to create higher mid-masked textures).
-  // No segs should be created for these overlapping linedefs.
-  Linedef *overlap;
 
   // linedef index.  Always valid after loading & pruning of zero
   // length lines has occurred.
@@ -168,13 +123,8 @@ struct Linedef
 struct Mobj
 {
   double x, y;
-  DoomEdNum type;
-
-  // other info (angle, and hexen stuff) omitted.  We don't need to
-  // write the THINGS lump, only read it.
-
-  // Always valid (thing indices never change).
-  size_t index;
+  DoomEdNum ednum;
+  int16_t polynum;
 };
 
 struct Segment
@@ -191,6 +141,10 @@ struct Segment
   // 0 for right, 1 for left
   bool side = false;
 
+  // null if missing or invalid
+  Sector *front;
+  Sector *back;
+
   // seg on other side, or nullptr if one-sided.  This relationship is
   // always one-to-one -- if one of the segs is split, the partner seg
   // must also be split.
@@ -201,47 +155,16 @@ struct Segment
   // shouldn't be any of these once the BSP tree has been built.
   size_t index = NO_INDEX;
 
-  // when true, this seg has become zero length (integer rounding of the
-  // start and end vertices produces the same location).
-  bool is_degenerate;
+  // angle
+  double angle;
+  double subsec_angle;
 
-  // the quad-tree node that contains this seg, or nullptr if the seg
-  // is now in a subsector.
-  Quadtree *quad;
+  // Which poly object does this segment belong to?
+  size_t poly_loop = NO_INDEX;
 
-  // precomputed data for faster calculations
-  double psx, psy;
-  double pex, pey;
-  double pdx, pdy;
-
-  double p_length;
-  double p_para;
-  double p_perp;
-
-  // linedef that this seg initially comes from.  For "real" segs,
-  // this is just the same as the 'linedef' field above.  For
-  // "minisegs", this is the linedef of the partition line.
-  Linedef *source_line;
-
-  // this only used by ClockwiseOrder()
-  double cmp_angle;
-
-  // compute the parallel and perpendicular distances from a partition
-  // line to a point.
-  [[nodiscard]] double ParallelDist(double x, double y) const
-  {
-    return (x * pdx + y * pdy + p_para) / p_length;
-  }
-
-  [[nodiscard]] double PerpDist(double x, double y) const
-  {
-    return (x * pdy - y * pdx + p_perp) / p_length;
-  }
+  // Collinear segments
+  size_t planenum = NO_INDEX;
 };
-
-// a seg with this index is removed by SortSegs().
-// it must be a very high value.
-static constexpr uint32_t SEG_IS_GARBAGE = (1 << 29);
 
 struct Subsector
 {
@@ -263,7 +186,7 @@ struct Subsector
 struct NodeChild
 {
   // child node or subsector (one must be nullptr)
-  Node *node;
+  struct Node *node;
   Subsector *subsec;
 
   // child bounding box
@@ -287,70 +210,6 @@ struct Node
   size_t index;
 };
 
-struct Quadtree
-{
-  // NOTE: not a real quadtree, division is always binary.
-
-  // coordinates on map for this block, from lower-left corner to
-  // upper-right corner.  Fully inclusive, i.e (x,y) is inside this
-  // block when x1 < x < x2 and y1 < y < y2.
-  int x1, y1;
-  int x2, y2;
-
-  // sub-trees.  nullptr for leaf nodes.
-  // [0] has the lower coordinates, and [1] has the higher coordinates.
-  // Division of a square always occurs horizontally (e.g. 512x512 ->
-  // 256x512).
-  std::array<std::unique_ptr<Quadtree>, 2> subs;
-
-  // count of real/minisegs contained in this node AND ALL CHILDREN.
-  size_t real_num{0};
-  size_t mini_num{0};
-
-  // list of segs completely contained in this node.
-  Segment *list{nullptr};
-
-  Quadtree(int _x1, int _y1, int _x2, int _y2);
-  Quadtree(Segment *_list, const MapBoundBox &bounds);
-
-  [[nodiscard]] bool Empty() const
-  {
-    return (real_num + mini_num) == 0;
-  }
-};
-
-// check relationship between this box and the partition line.
-// returns -1 or +1 if box is definitively on a particular side,
-// or 0 if the line intersects or touches the box.
-int OnLineSide(const Quadtree &quadtree, const Segment &part);
-
-// an "intersection" remembers the vertex that touches a BSP divider
-// line (especially a new vertex that is created at a seg split).
-
-struct Intersection
-{
-  // link in list.  The intersection list is kept sorted by
-  // along_dist, in ascending order.
-  Intersection *next;
-  Intersection *prev;
-
-  // vertex in question
-  Vertex *vertex;
-
-  // how far along the partition line the vertex is.  Zero is at the
-  // partition seg's start point, positive values move in the same
-  // direction as the partition's direction, and negative values move
-  // in the opposite direction.
-  double along_dist;
-
-  // true if this intersection was on a self-referencing linedef
-  bool self_ref;
-
-  // status of each side of the vertex (along the partition),
-  // true if OPEN and false if CLOSED.
-  bool open_before;
-  bool open_after;
-};
 
 struct MapLumps
 {
@@ -448,14 +307,18 @@ struct MapLumps
 
 struct Level
 {
+  Level(WadIO &io, size_t i);
+
   MapFormat map_format = MapFormat::Invalid;
   size_t level_num = NO_INDEX;
-
-  size_t num_old_vert = 0;
-  size_t num_new_vert = 0;
-  bool overflows = false;
-
+  MapLumps lumps;
   PolyObject po;
+  double minx, miny, maxx, maxy;
+
+  bool overflows = false;
+  bool skip_bsp = false;  // Just copy over the lumps, don't build anything ...
+  bool skip_bmap = false; // ... if, and only if, the lump already exists ...
+  bool skip_rej = false;  // ... for if the lump does not exist, it will be built.
 
   std::vector<std::unique_ptr<Vertex>> vertices;
   std::vector<std::unique_ptr<Linedef>> linedefs;
@@ -463,32 +326,13 @@ struct Level
   std::vector<std::unique_ptr<Sector>> sectors;
   std::vector<std::unique_ptr<Mobj>> things;
 
-  Node *root_node = nullptr;
-  Subsector *root_sub = nullptr;
-
-  std::vector<std::unique_ptr<Segment>> segs;
-  std::vector<std::unique_ptr<Subsector>> subsecs;
-  std::vector<std::unique_ptr<Node>> nodes;
-  std::vector<std::unique_ptr<WallTip>> walltips;
-  std::vector<std::unique_ptr<Intersection>> intercuts;
-  std::vector<size_t> leafs;
-  BspFormat bsp_format = BspFormat::XNOD;
-
-  std::vector<uint8_t> reject_matrix;
-
   std::vector<UVertexMinimal> udmf_vertex;
   std::vector<ULinedefMinimal> udmf_linedef;
   std::vector<USidedefMinimal> udmf_sidedef;
   std::vector<USectorMinimal> udmf_sector;
   std::vector<UThingMinimal> udmf_thing;
 
-  MapLumps lumps;
-
-  bool skip_bsp = false;  // Just copy over the lumps, don't build anything ...
-  bool skip_bmap = false; // ... if, and only if, the lump already exists ...
-  bool skip_rej = false;  // ... for if the lump does not exist, it will be built.
-
-  Level(WadIO &io, size_t i);
+  std::vector<uint8_t> reject_matrix;
 
   [[nodiscard]]
   bool NeedsLeafs() const
@@ -508,55 +352,14 @@ struct Level
   Sector &NewSector();
   Mobj &NewThing();
 
-  Segment &NewSeg();
-  Subsector &NewSubsec();
-  Node &NewNode();
-  WallTip &NewWallTip();
-  Intersection &NewIntersection();
-
   void FreeVertices();
   void FreeSidedefs();
   void FreeLinedefs();
   void FreeSectors();
   void FreeThings();
-
-  void FreeSegs();
-  void FreeSubsecs();
-  void FreeNodes();
-  void FreeWallTips();
-  void FreeIntersections();
 };
 
 void ParseUDMF(WadIO &io, Level &level);
-
-//------------------------------------------------------------------------
-// ANALYZE : Analyzing level structures
-//------------------------------------------------------------------------
-
-//
-// TODO: some of these are defined in misc, but only used elsewhere. static?
-//
-
-// detection routines
-void DetectOverlappingVertices(const Level &level);
-void DetectOverlappingLines(const Level &level);
-void DetectPolyobjSectors(const BuildInfo &ctx, const Level &level);
-
-// pruning routines
-void ClearNewVertices(Level &level);
-void PruneVerticesAtEnd(Level &level);
-
-// computes the wall tips for all of the vertices
-void CalculateWallTips(Level &level);
-
-// return a new vertex (with correct wall-tip info) for the split that
-// happens along the given seg at the given location.
-Vertex *NewVertexFromSplitSeg(Level &level, const Segment &seg, double x, double y);
-
-// return a new end vertex to compensate for a seg that would end up
-// being zero-length (after integer rounding).  Doesn't compute the wall-tip
-// info (thus this routine should only be used *after* node building).
-Vertex *NewVertexDegenerate(Level &level, const Vertex &start, const Vertex &end);
 
 //------------------------------------------------------------------------
 // SEG : Choose the best Seg to use for a node line.

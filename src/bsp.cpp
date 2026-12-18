@@ -48,12 +48,6 @@ void SortSegs(Level &level)
   { return Segment1->index < Segment2->index; };
 
   std::ranges::sort(level.segs, PredicateCompare_SegmentIndex);
-
-  // remove unwanted segs
-  while (!level.segs.empty() && level.segs.back()->index == SEG_IS_GARBAGE)
-  {
-    level.segs.pop_back();
-  }
 }
 
 static inline int16_t VanillaSegDist(const Segment &seg)
@@ -68,32 +62,32 @@ static inline int16_t VanillaSegDist(const Segment &seg)
   return FloatToShort(floor(hypot(sx - lx, sy - ly) + 0.5));
 }
 
-static inline short_angle_t VanillaSegAngle(const Segment &seg)
+static inline bam16_t VanillaSegAngle(const Segment &seg)
 {
   // compute the "true" delta
   const double dx = round(seg.end->x) - round(seg.start->x);
   const double dy = round(seg.end->y) - round(seg.start->y);
 
-  short_angle_t result = 0;
+  bam16_t result = 0;
 
   switch (seg.linedef->angle)
   {
   case FX_RotateRelativeDegrees:
-    result = ComputeAngle_BAM(dx, dy);
-    result += DegreesToShortBAM(seg.linedef->id);
+    result = ShortBAM(dx, dy);
+    result += DegreesToBAM16(seg.linedef->id);
     break;
   case FX_RotateAbsoluteDegrees:
-    result = DegreesToShortBAM(seg.linedef->id);
+    result = DegreesToBAM16(seg.linedef->id);
     break;
   case FX_RotateRelativeBAM:
-    result = ComputeAngle_BAM(dx, dy);
-    result += static_cast<short_angle_t>(seg.linedef->id);
+    result = ShortBAM(dx, dy);
+    result += static_cast<bam16_t>(seg.linedef->id);
     break;
   case FX_RotateAbsoluteBAM:
-    result = static_cast<short_angle_t>(seg.linedef->id);
+    result = static_cast<bam16_t>(seg.linedef->id);
     break;
   case FX_DoNotRotate:
-    result = ComputeAngle_BAM(dx, dy);
+    result = ShortBAM(dx, dy);
     break;
   }
 

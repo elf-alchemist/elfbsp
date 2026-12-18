@@ -143,16 +143,20 @@ constexpr int32_t ShiftLeftInt32(int32_t x, int32_t shift)
 using byte = uint8_t;
 using fixed_t = int32_t;
 using ufixed_t = uint32_t;
-using long_angle_t = uint32_t;
-using short_angle_t = uint16_t;
+using bam32_t = uint32_t;
+using bam16_t = uint16_t;
 
 // misc constants
-constexpr long_angle_t LONG_ANGLE_45 = 0x20000000;
-constexpr long_angle_t LONG_ANGLE_1 = (LONG_ANGLE_45 / 45);
-
 constexpr uint32_t FRACBITS = 16;
 constexpr fixed_t FRACUNIT = ShiftLeftInt32(1, FRACBITS);
 constexpr double FRACFACTOR = FRACUNIT;
+
+constexpr bam32_t ANG180 = 0x80000000;
+constexpr bam32_t ANGMAX = 0xFFFFFFFF;
+constexpr bam32_t ANG1 = (ANGMAX / 360);
+constexpr double RadiansToBAM = static_cast<double>(ANG180) / std::numbers::pi;
+constexpr double RadiansToDegree = 180.0 / std::numbers::pi;
+constexpr double Tau = std::numbers::pi * 2;
 
 constexpr size_t ZERO_INDEX = static_cast<size_t>(0);
 constexpr uint16_t ZERO_INDEX_INT16 = static_cast<uint16_t>(0);
@@ -256,14 +260,9 @@ constexpr double IndexToFloat(size_t x)
 }
 
 // binary angular measurement, BAM!
-constexpr long_angle_t DegreesToLongBAM(const double x)
+constexpr bam16_t DegreesToBAM16(const double x)
 {
-  return static_cast<long_angle_t>(LONG_ANGLE_1 * x);
-}
-
-constexpr short_angle_t DegreesToShortBAM(const double x)
-{
-  return static_cast<short_angle_t>(static_cast<long_angle_t>(LONG_ANGLE_1 * x) >> FRACBITS);
+  return static_cast<bam16_t>(static_cast<bam32_t>(ANG1 * x) >> FRACBITS);
 }
 
 //------------------------------------------------------------------------
@@ -286,15 +285,14 @@ enum Debug : uint32_t
   DEBUG_BSP = BIT(3),
   DEBUG_WALLTIPS = BIT(4),
   DEBUG_POLYOBJ = BIT(5),
-  DEBUG_OVERLAPS = BIT(6),
-  DEBUG_PICKNODE = BIT(7),
-  DEBUG_SPLIT = BIT(8),
-  DEBUG_CUTLIST = BIT(9),
-  DEBUG_BUILDER = BIT(10),
-  DEBUG_SORTER = BIT(11),
-  DEBUG_SUBSEC = BIT(12),
-  DEBUG_PVS = BIT(13),
-  DEBUG_DLIGHT = BIT(14),
+  DEBUG_PICKNODE = BIT(6),
+  DEBUG_SPLIT = BIT(7),
+  DEBUG_CUTLIST = BIT(8),
+  DEBUG_BUILDER = BIT(9),
+  DEBUG_SORTER = BIT(10),
+  DEBUG_SUBSEC = BIT(11),
+  DEBUG_PVS = BIT(12),
+  DEBUG_DLIGHT = BIT(13),
 };
 
 //
@@ -428,17 +426,25 @@ inline void CopyLumpStringView(char *dest, std::string_view src)
 // Compute angle of line from (0,0) to (dx,dy).
 // Result is degrees, where 0 is east and 90 is north, and so on.
 //
-inline double ComputeAngle(double dx, double dy)
+inline double Angle(double dx, double dy)
 {
-  const double angle = atan2(dy, dx) * 180.0 / std::numbers::pi;
+  const double angle = atan2(dy, dx) * RadiansToDegree;
   return angle + (angle < 0.0) * 360.0;
 }
 
-inline short_angle_t ComputeAngle_BAM(double dx, double dy)
+inline bam16_t ShortBAM(double dx, double dy)
 {
-  double angle = atan2(dy, dx) * 180.0 / std::numbers::pi;
+  double angle = atan2(dy, dx) * RadiansToDegree;
   angle = angle + (angle < 0.0) * 360.0;
-  return static_cast<short_angle_t>(floor(angle * FRACFACTOR / 360.0 + 0.5));
+  return static_cast<bam16_t>(floor(angle * FRACFACTOR / 360.0 + 0.5));
+}
+
+inline bam32_t LongBAM(double dx, double dy)
+{
+  const double srad = atan2(dy, dx);
+  const double urad = srad + (srad < 0.0) * Tau;
+  const double fbam = urad * RadiansToBAM;
+  return static_cast<bam32_t>(fbam);
 }
 
 //------------------------------------------------------------------------

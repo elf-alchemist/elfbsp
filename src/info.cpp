@@ -25,6 +25,7 @@
 #include "blockmap.hpp"
 #include "core.hpp"
 #include "local.hpp"
+#include "node.hpp"
 
 // Some knowledge taken from ZenNode's BSPInfo (C) 1995-2004 Marc Rousseau
 struct AnalysisDataBSP
@@ -210,10 +211,10 @@ static void ComputeTotalBspHeights(const Node *node, size_t depth, double &leaf_
   }
 }
 
-void AnalysisGenerate_BSP(const WadIO &io, Level &level)
+void AnalysisGenerate_BSP(const WadIO &io, Level &level, BuilderBSP &builder)
 {
   const auto mark = Benchmarker(__func__);
-  const auto generate_analysis_data = [&io, &level](bool is_fast, size_t split_cost) -> auto
+  const auto generate_analysis_data = [&io, &level, &builder](bool is_fast, size_t split_cost) -> auto
   {
     AnalysisDataBSP data;
     Node *analysis_node = nullptr;
@@ -238,18 +239,17 @@ void AnalysisGenerate_BSP(const WadIO &io, Level &level)
     analysis_seg = CreateSegs(level);
     BuildNodes(level, analysis_seg, 0, dummy, analysis_node, analysis_sub, static_cast<double>(split_cost), is_fast, true);
 
-    data.vertex = level.num_old_vert;
+    data.vertex = level.vertices.size();
     data.lines = level.linedefs.size();
     data.sides = level.sidedefs.size();
     data.sectors = level.sectors.size();
 
-    data.bsp_vertex = level.num_new_vert;
-    data.nodes = level.nodes.size();
-    data.subsecs = level.subsecs.size();
-    data.segs = level.segs.size();
+    data.bsp_vertex = builder.num_new_vert;
+    data.nodes = builder.nodes.size();
+    data.subsecs = builder.subsecs.size();
+    data.segs = builder.segs.size();
 
-    // TODO: sidedef math should account for non-seg-generating sides, actually
-    data.splits = level.segs.size() - level.sidedefs.size();
+    data.splits = builder.num_new_segs;
     num_leafs = static_cast<double>(data.subsecs);
 
     ComputeTotalBspHeights(analysis_node, 0, total_depth_sum);
@@ -280,10 +280,10 @@ void AnalysisGenerate_BSP(const WadIO &io, Level &level)
                     data.tree_balance, data.worst_case_ratio, data.tree_quality);
     analysis_csv_bsp.push_back(line);
 
-    level.FreeNodes();
-    level.FreeSubsecs();
-    level.FreeSegs();
-    ClearNewVertices(level);
+    builder.FreeNodes();
+    builder.FreeSubsecs();
+    builder.FreeSegs();
+    builder.ClearNewVertices();
   };
 
   // normal mode, and fast mode

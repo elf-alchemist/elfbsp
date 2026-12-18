@@ -4,10 +4,8 @@
 //
 //------------------------------------------------------------------------------
 //
-//  Copyright 2025-2026 Guilherme Miranda
-//  Copyright 2000-2018 Andrew Apted, et al
-//  Copyright 1994-1998 Colin Reed
-//  Copyright 1997-1998 Lee Killough
+//  Copyright 2026      Guilherme Miranda
+//  Copyright 2002-2006 Marisa Heit
 //
 //  This program is free software; you can redistribute it and/or
 //  modify it under the terms of the GNU General Public License
@@ -23,221 +21,230 @@
 
 #include "core.hpp"
 #include "local.hpp"
+#include <algorithm>
 
-static constexpr uint32_t POLY_BOX_SZ = 10;
+static constexpr auto FAR_ENOUGH = 17179869184.0; // (4 << 32)
 
-/* ----- polyobj handling ----------------------------- */
-
-void MarkPolyobjSector(const Level &level, Sector *sector)
+static int32_t PointOnSide(double point_x, double point_y, double x, double y, double dx, double dy)
 {
-  if (sector == nullptr)
-  {
-    return;
-  }
+  // For most cases, a simple dot product is enough.
+  const double s_num = (y - point_y) * dx - (x - point_x) * dy;
 
-  if (HAS_BIT(config.debug, DEBUG_POLYOBJ))
+  if (fabs(s_num) < FAR_ENOUGH)
   {
-    PrintLine(Log::DEBUG, "[{}] Marking Polyobj SECTOR {}", __func__, sector->index);
-  }
+    // Either the point is very near the line, or the segment defining
+    // the line is very short: Do a more expensive test to determine
+    // just how far from the line the point is.
 
-  /* already marked ? */
-  if (sector->has_polyobj)
-  {
-    return;
-  }
-
-  // mark all lines of this sector as precious, to prevent (ideally)
-  // the sector from being split.
-  sector->has_polyobj = true;
-
-  for (auto &L : level.linedefs)
-  {
-    if ((L->right && L->right->sector == sector) || (L->left && L->left->sector == sector))
+    double l = dx * dx + dy * dy;             // double l = sqrt(dx * dx + dy * dy);
+    double dist = s_num * s_num / l;          // double dist = fabs(s_num)/l;
+    if (dist < DIST_EPSILON * DIST_EPSILON) // if (dist < DIST_EPSILON)
     {
-      L->effects |= FX_DoNotSplitSeg;
+      return 0;
     }
   }
+  return s_num > 0.0 ? -1 : 1;
 }
 
-void MarkPolyobjPoint(const Level &level, double x, double y)
+size_t MarkLoop(const Level &level, Segment &firstseg, size_t poly_loop)
 {
-  size_t inside_count = 0;
+  Segment *seg = &firstseg;
+  Sector *sec = firstseg.front;
 
-  double best_dist = 999999;
-  const Linedef *best_match = nullptr;
-  Sector *sector = nullptr;
-
-  // -AJA- First we handle the "awkward" cases where the polyobj sits
-  //       directly on a linedef or even a vertex.  We check all lines
-  //       that intersect a small box around the spawn point.
-
-  const auto bminx = FloatToShort(x - POLY_BOX_SZ);
-  const auto bminy = FloatToShort(y - POLY_BOX_SZ);
-  const auto bmaxx = FloatToShort(x + POLY_BOX_SZ);
-  const auto bmaxy = FloatToShort(y + POLY_BOX_SZ);
-
-  for (auto &L : level.linedefs)
+  // already marked
+  if (firstseg.poly_loop != NO_INDEX)
   {
-    if (CheckLinedefInsideBox(bminx, bminy, bmaxx, bmaxy, FloatToShort(L->start->x), FloatToShort(L->start->y),
-                              FloatToShort(L->end->x), FloatToShort(L->end->y)))
+    return poly_loop;
+  }
+
+  do
+  {
+    Segment &seg1 = *seg;
+
+    seg1.poly_loop = poly_loop;
+
+    // P(Printf("Mark seg %d (%d,%d)-(%d,%d)\n", seg, level.vertices[s1->v1].x, level.vertices[s1->v1].y,
+    // level.vertices[s1->v2].x,
+    //          level.vertices[s1->v2].y));
+
+    Segment *bestseg = nullptr;
+    Segment *tryseg = seg1.end->segs;
+    auto bestang = Limits<double>::max();
+    double ang1 = 360;
+
+    while (tryseg != nullptr)
     {
-      if (HAS_BIT(config.debug, DEBUG_POLYOBJ))
+      Segment &seg2 = *tryseg;
+
+      if (seg2.front == sec)
       {
-        PrintLine(Log::DEBUG, "[{}] Touching line was {}", __func__, L->index);
+        double ang2 = seg2.subsec_angle + 180;
+        double angdiff = ang2 - ang1;
+
+        if (angdiff < bestang && angdiff > 0)
+        {
+          bestang = angdiff;
+          bestseg = tryseg;
+        }
       }
-
-      if (L->left)
-      {
-        MarkPolyobjSector(level, L->left->sector);
-      }
-
-      if (L->right)
-      {
-        MarkPolyobjSector(level, L->right->sector);
-      }
-
-      inside_count++;
-    }
-  }
-
-  if (inside_count > 0)
-  {
-    return;
-  }
-
-  // -AJA- Algorithm is just like in DEU: we cast a line horizontally
-  //       from the given (x,y) position and find all linedefs that
-  //       intersect it, choosing the one with the closest distance.
-  //       If the point is sitting directly on a (two-sided) line,
-  //       then we mark the sectors on both sides.
-
-  for (auto &L : level.linedefs)
-  {
-    const double x1 = L->start->x;
-    const double y1 = L->start->y;
-    const double x2 = L->end->x;
-    const double y2 = L->end->y;
-
-    /* check vertical range */
-    if (fabs(y2 - y1) < DIST_EPSILON)
-    {
-      continue;
+      tryseg = seg2->nextforvert;
     }
 
-    if ((y > (y1 + DIST_EPSILON) && y > (y2 + DIST_EPSILON)) || (y < (y1 - DIST_EPSILON) && y < (y2 - DIST_EPSILON)))
-    {
-      continue;
-    }
+    seg = bestseg;
+  } while (seg != nullptr && seg->poly_loop == NO_INDEX);
 
-    const double x_cut = x1 + (x2 - x1) * (y - y1) / (y2 - y1) - x;
-
-    if (fabs(x_cut) < fabs(best_dist))
-    {
-      /* found a closer linedef */
-
-      best_match = L.get();
-      best_dist = x_cut;
-    }
-  }
-
-  if (best_match == nullptr)
-  {
-    PrintLine(Log::WARN, "[{}] Bad polyobj thing at ({:1.0f},{:1.0f}).", __func__, x, y);
-    config.total_warnings++;
-    return;
-  }
-
-  const double y1 = best_match->start->y;
-  const double y2 = best_match->end->y;
-
-  if (HAS_BIT(config.debug, DEBUG_POLYOBJ))
-  {
-    PrintLine(Log::DEBUG, "[{}] Closest line was {} Y={:1.0f}..{:1.0f} (dist={:1.1f})", __func__, best_match->index, y1, y2,
-              best_dist);
-  }
-
-  /* sanity check: shouldn't be directly on the line */
-  if (HAS_BIT(config.debug, DEBUG_POLYOBJ))
-  {
-    if (fabs(best_dist) < DIST_EPSILON)
-    {
-      PrintLine(Log::DEBUG, "[{}] Polyobj directly on the line ({})", __func__, best_match->index);
-    }
-  }
-
-  /* check orientation of line, to determine which side the polyobj is
-   * actually on.
-   */
-  if ((y1 > y2) == (best_dist > 0))
-  {
-    sector = best_match->right ? best_match->right->sector : nullptr;
-  }
-  else
-  {
-    sector = best_match->left ? best_match->left->sector : nullptr;
-  }
-
-  if (HAS_BIT(config.debug, DEBUG_POLYOBJ))
-  {
-    PrintLine(Log::DEBUG, "[{}] Sector {} contains the polyobj.", __func__, sector ? sector->index : NO_INDEX);
-  }
-
-  if (sector == nullptr)
-  {
-    PrintLine(Log::WARN, "[{}] Invalid Polyobj thing at ({:1.0f},{:1.0f}).", __func__, x, y);
-    config.total_warnings++;
-    return;
-  }
-
-  MarkPolyobjSector(level, sector);
+  return poly_loop + 1;
 }
 
-//
-// Based on code courtesy of Janis Legzdinsh.
-//
-void DetectPolyobjSectors(const BuildInfo &ctx, const Level &level)
+static void AddSegToBBox(MapBoundBox &bbox, const Segment &seg)
 {
-  const auto mark = Benchmarker(__func__);
-  // -JL- First go through all lines to see if level contains any polyobjs
-  bool has_polyobj = false;
-  for (auto &L : level.linedefs)
+  // Note: not using M_AddToBox() here, because it is broken!
+  auto s_x = FloatToShort(seg.start->x);
+  auto e_x = FloatToShort(seg.end->x);
+  auto s_y = FloatToShort(seg.start->y);
+  auto e_y = FloatToShort(seg.end->y);
+
+  bbox.minx = std::min(bbox.minx, s_x);
+  bbox.minx = std::min(bbox.minx, e_x);
+  bbox.miny = std::min(bbox.miny, s_y);
+  bbox.miny = std::min(bbox.miny, e_y);
+
+  bbox.maxx = std::max(bbox.maxx, s_x);
+  bbox.maxx = std::max(bbox.maxx, e_x);
+  bbox.maxy = std::max(bbox.maxy, s_y);
+  bbox.maxy = std::max(bbox.maxy, e_y);
+}
+
+static bool GetPolyExtents(Level &level, int16_t poly_id, MapBoundBox &bbox)
+{
+  bbox.minx = bbox.miny = Limits<int16_t>::max();
+  bbox.maxx = bbox.maxy = Limits<int16_t>::min();
+
+  // Try to find a polyobj marked with a start line
+  Segment *found_seg = nullptr;
+  for (const auto &seg : level.segs)
   {
-    if (L->special == Polyobj_StartLine || L->special == Polyobj_ExplicitLine)
+    if (seg->linedef->special == Polyobj_StartLine && seg->linedef->poly_id == poly_id)
     {
-      has_polyobj = true;
+      found_seg = seg.get();
       break;
     }
   }
 
-  if (!has_polyobj)
+  if (found_seg)
   {
-    // -JL- No polyobjs in this level
-    return;
+    const auto &vert = found_seg->start;
+    auto count = level.segs.size();
+    Vertex start;
+    start.x = vert->x;
+    start.y = vert->y;
+
+    do
+    {
+      AddSegToBBox(bbox, *found_seg);
+      vert = Segs[i].v2;
+      i = Vertices[vert].segs;
+    } while (--count && i != NO_INDEX && (Vertices[vert].x != start.x || Vertices[vert].y != start.y));
+
+    return true;
   }
 
-  if (HAS_BIT(ctx.debug, DEBUG_POLYOBJ))
+  // Try to find a polyobj marked with explicit lines
+  found_seg = nullptr;
+
+  for (const auto &S : level.segs)
   {
-    PrintLine(Log::DEBUG, "[{}] Detected {} style polyobj things", __func__,
-              (level.po.anchor == ZDoom_PolyObj_Anchor) ? "ZDOOM" : "HEXEN");
+    if (S->linedef->special == Polyobj_ExplicitLine && S->linedef->poly_id == poly_id)
+    {
+      AddSegToBBox(bbox, *S);
+      found_seg = S.get();
+    }
   }
+  return found_seg;
+}
 
-  for (auto &T : level.things)
+void FindPolyContainers(Level &level, std::span<const Mobj> &spots, std::span<const Mobj> &anchors)
+{
+  size_t loop = 1;
+
+  for (const auto &spot : spots)
   {
-    const double x = T->x;
-    const double y = T->y;
-    const DoomEdNum t = T->type;
+    MapBoundBox bbox;
 
-    // ignore everything except polyobj start spots
-    if (t != level.po.anchor && t != level.po.spawn && t != level.po.spawn_crush && t != level.po.spawn_hurt)
+    if (GetPolyExtents(level, spot.polynum, bbox))
     {
-      continue;
-    }
+      const Mobj *anchor = nullptr;
 
-    if (HAS_BIT(ctx.debug, DEBUG_POLYOBJ))
-    {
-      PrintLine(Log::DEBUG, "[{}] Thing {} at ({:1.0f},{:1.0f}) is a polyobj spawner.", __func__, T->index, x, y);
-    }
+      // FIXME: should have some std function for this...
+      for (const auto &A : anchors)
+      {
+        if (anchor->polynum == spot.polynum)
+        {
+          anchor = &A;
+          break;
+        }
+      }
 
-    MarkPolyobjPoint(level, x, y);
+      if (anchor != nullptr)
+      {
+        const auto minx = ShortToFloat(bbox.minx);
+        const auto maxx = ShortToFloat(bbox.maxx);
+        const auto miny = ShortToFloat(bbox.miny);
+        const auto maxy = ShortToFloat(bbox.maxy);
+
+        Vertex mid;
+        mid.x = minx + (maxx - minx) / 2;
+        mid.y = miny + (maxy - miny) / 2;
+
+        Vertex center;
+        center.x = mid.x - anchor->x + spot.x;
+        center.y = mid.y - anchor->y + spot.y;
+
+        // Scan right for the seg closest to the polyobject's center after it
+        // gets moved to its start spot.
+        auto closestdist = Limits<double>::max();
+        Segment *closestseg = nullptr;
+
+        // P(printf("start %f,%f -- center %f, %f\n", spot.x, spot.y, center.x, center.y));
+
+        for (const auto &seg : level.segs)
+        {
+          Vertex &v1 = *seg->start;
+          Vertex &v2 = *seg->end;
+          double dy = v2.y - v1.y;
+
+          // Horizontal, so skip it
+          if (dy == 0) continue;
+
+          // Not crossed
+          if ((v1.y < center.y && v2.y < center.y)     //
+              || (v1.y > center.y && v2.y > center.y)) //
+          {
+            continue;
+          }
+
+          double dx = v2.x - v1.x;
+
+          if (PointOnSide(center.x, center.y, v1.x, v1.y, dx, dy) <= 0)
+          {
+            double t = (center.y - v1.y) / dy;
+            double sx = v1.x + (dx * t);
+            double dist = sx - spot.x;
+
+            if (dist < closestdist && dist >= 0)
+            {
+              closestdist = dist;
+              closestseg = seg.get();
+            }
+          }
+        }
+
+        if (closestdist != Limits<double>::max())
+        {
+          loop = MarkLoop(level, closestseg, loop);
+          // P(Printf("Found polyobj in sector %d (loop %d)\n", level.segs[closestseg]->, Segs[closestseg].loopnum));
+        }
+      }
+    }
   }
 }

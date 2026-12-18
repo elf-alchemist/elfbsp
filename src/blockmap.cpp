@@ -25,12 +25,81 @@
 #include "core.hpp"
 #include "info.hpp"
 #include "local.hpp"
+
+#include <algorithm>
 #include <map>
 #include <ranges>
 #include <vector>
 
 static constexpr auto BlockMap_GridSize = 128;
 static constexpr auto BlockMap_GridMask = BlockMap_GridSize - static_cast<int32_t>(OFF_BY_ONE);
+
+static bool CheckLinedefInsideBox(int xmin, int ymin, int xmax, int ymax, int x1, int y1, int x2, int y2)
+{
+  int count = 2;
+
+  for (;;)
+  {
+    if (y1 > ymax)
+    {
+      if (y2 > ymax) return false;
+
+      x1 = x1 + ((x2 - x1) * (ymax - y1) / (y2 - y1));
+      y1 = ymax;
+
+      count = 2;
+      continue;
+    }
+
+    if (y1 < ymin)
+    {
+      if (y2 < ymin) return false;
+
+      x1 = x1 + ((x2 - x1) * (ymin - y1) / (y2 - y1));
+      y1 = ymin;
+
+      count = 2;
+      continue;
+    }
+
+    if (x1 > xmax)
+    {
+      if (x2 > xmax) return false;
+
+      y1 = y1 + ((y2 - y1) * (xmax - x1) / (x2 - x1));
+      x1 = xmax;
+
+      count = 2;
+      continue;
+    }
+
+    if (x1 < xmin)
+    {
+      if (x2 < xmin) return false;
+
+      y1 = y1 + ((y2 - y1) * (xmin - x1) / (x2 - x1));
+      x1 = xmin;
+
+      count = 2;
+      continue;
+    }
+
+    count--;
+
+    if (count == 0)
+    {
+      break;
+    }
+
+    // swap end points
+    using std::swap;
+    swap(x1, x2);
+    swap(y1, y2);
+  }
+
+  // linedef touches block
+  return true;
+}
 
 /* ----- create blockmap ------------------------------------ */
 

@@ -25,6 +25,7 @@
 #include "dlight.hpp"
 #include "info.hpp"
 #include "local.hpp"
+#include "node.hpp"
 #include "wad.hpp"
 
 #include <cstring>
@@ -137,6 +138,7 @@ static void VisitFile(std::string_view filename)
       if (wad.IsLevel(current) && CheckMapInMapList(wad.LumpName(current)))
       {
         auto level = Level(wad, current);
+        auto builder = BuilderBSP(wad, level);
 
         levels_visited += 1;
         const auto result = BuildLevel(wad, level, in_file);
@@ -418,10 +420,6 @@ static bool ProcessDebugParam(std::string_view param, uint32_t &debug)
   else if (param == "--debug-polyobj")
   {
     debug |= DEBUG_POLYOBJ;
-  }
-  else if (param == "--debug-overlaps")
-  {
-    debug |= DEBUG_OVERLAPS;
   }
   else if (param == "--debug-picknode")
   {
