@@ -895,6 +895,11 @@ READER_A(GetVertexes0_GLBSP)
   MapVertexIntegral v0 = {};
   for (const auto &v : level.vertices)
   {
+    if (!v->is_new)
+    {
+      continue;
+    }
+
     v0.x = GetLittleEndian(FloatToShort(v->x));
     v0.y = GetLittleEndian(FloatToShort(v->y));
     data.vertexes0.push_back(v0);
@@ -906,6 +911,11 @@ READER_A(GetVertexes1_GLBSP)
   MapVertexFractional v1 = {};
   for (const auto &v : level.vertices)
   {
+    if (!v->is_new)
+    {
+      continue;
+    }
+
     v1.x = GetLittleEndian(FloatToFixed(v->x));
     v1.y = GetLittleEndian(FloatToFixed(v->y));
     data.vertexes1.push_back(v1);
