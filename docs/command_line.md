@@ -99,8 +99,8 @@ The V1 variant is currently not support due to technical limits
 The default is 0, using none.
 Supported formats are as follows:
 * 0 -> None
-* 1 -> V1 (Default)
-* 2 -> V2
+* 1 -> V1
+* 2 -> V2 (Default)
 * 3 -> V3
 * 4 -> V4
 * 5 -> V5
