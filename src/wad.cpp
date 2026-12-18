@@ -259,6 +259,9 @@ size_t WadIO::LevelLookupLump(size_t lump_index, std::string_view name) const
   return NO_INDEX; // not found
 }
 
+//
+// Handle GlBsp Lumps
+//
 std::string WadIO::GlBspHeaderName(size_t lump_index) const
 {
   SYS_ASSERT(lump_index < this->NumLumps());
@@ -286,13 +289,52 @@ bool WadIO::IsGlBspLump(size_t lump_index) const
 
 size_t WadIO::GlBspLastLump(size_t lump_index) const
 {
-  size_t gl_lump = lump_index;                               // starting at glbsp header count all glbsp lumps
+  size_t gl_lump = lump_index;                               // starting at glbsp header count all relevant lumps
   for (size_t i = lump_index + 1; i < this->NumLumps(); i++) // all because gl_pvs was an optional extension added later
   {                                                          // header can also have differing names
     if (!this->IsGlBspLump(i)) break;                        //
     gl_lump++;                                               //
   }
   return gl_lump;
+}
+
+//
+// Handle DLight Lumps
+//
+std::string WadIO::DLightHeaderName(size_t lump_index) const
+{
+  SYS_ASSERT(lump_index < this->NumLumps());
+  auto map_name = this->LumpName(lump_index);
+  if (map_name.size() > 5)
+  {
+    return std::string(LM_LEVEL);
+  }
+  else
+  {
+    return std::string("LM_").append(map_name);
+  }
+}
+
+bool WadIO::IsDLightLump(size_t lump_index) const
+{
+  if (lump_index >= this->NumLumps()) return false;
+  auto name = this->LumpName(lump_index);
+  return (name == LM_CELLS      //
+          || name == LM_SUN     //
+          || name == LM_SURFS   //
+          || name == LM_TXCRD   //
+          || name == LM_LMAPS); //
+}
+
+size_t WadIO::DLightLastLump(size_t lump_index) const
+{
+  size_t lm_lump = lump_index;                               // starting at DLight header count all relevant lumps
+  for (size_t i = lump_index + 1; i < this->NumLumps(); i++) //
+  {                                                          //
+    if (!this->IsDLightLump(i)) break;                       //
+    lm_lump++;                                               //
+  }
+  return lm_lump;
 }
 
 //
