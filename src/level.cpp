@@ -670,7 +670,7 @@ static BspFormat CheckFormatBSP(const BuildInfo &ctx, Level &level)
   return Levelype;
 }
 
-GlBspFormat CheckFormatGLBSP(BuildInfo &ctx, Level &level, BspFormat bsp_format)
+GlBspFormat CheckFormatGLBSP(const BuildInfo &ctx, const Level &level, const BspFormat bsp_format)
 {
   // GLBSP formats are only valid in some cases
   GlBspFormat GlBspLevelType = ctx.glbsp_format;

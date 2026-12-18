@@ -1213,8 +1213,9 @@ void GetTree_GLBSP(Level &level, ExtractedGlBspLumps &data, GlBspFormat version)
 // i.e. 1970-01-01 00:00:00.000
 static std::string TimeString()
 {
-  using namespace std::chrono;
-  auto now = system_clock::now();
+  using std::chrono::system_clock;
+  using std::chrono::milliseconds;
+  const auto now = system_clock::now();
   return std::format("{:%F %T}", floor<milliseconds>(now));
 }
 
@@ -1228,7 +1229,7 @@ static void WriteMarker_GLBSP(WadIO &io, Level &level)
   // lemme tell you why, its because this function is cursed and string lifetimes are evil
   // the day that the C++ standard committee ceases existence in their mortal coil will be the day that mother earth will finally heal
   // the phrase "i have seen happier men at the gallows" comes to mind when thinking about how sad and miserable it is to program in C++-heavy C++
-  auto gl_name = io.GlBspHeaderName(level.lumps.label);
+  const auto gl_name = io.GlBspHeaderName(level.lumps.label);
 
   io.StartWritingLump(gl_name);
   marker += std::format("LEVEL={}\n", name);
