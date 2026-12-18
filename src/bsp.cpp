@@ -1050,7 +1050,7 @@ WRITER(PutSubsectors_GLBSP)
 
   for (const auto &ss : data)
   {
-    io.AddToLump(&ss, sizeof(RawTypes));
+    io.AddToLump(&ss, sizeof(ss));
   }
 }
 
