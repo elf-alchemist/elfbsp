@@ -474,6 +474,7 @@ struct Level
   std::vector<std::unique_ptr<Node>> nodes;
   std::vector<std::unique_ptr<WallTip>> walltips;
   std::vector<std::unique_ptr<Intersection>> intercuts;
+  std::vector<size_t> leafs;
   BspFormat bsp_format = BspFormat::XNOD;
 
   std::vector<uint8_t> reject_matrix;

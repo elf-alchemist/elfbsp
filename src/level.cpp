@@ -1005,6 +1005,11 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
   if (!level.skip_bsp)
   {
     ClockwiseBspTree(level);
+
+    if (level.map_format == MapFormat::Doom64)
+    {
+      PrepareLeafs(level);
+    }
   }
 
   auto ret = BuildResult::Ok;
