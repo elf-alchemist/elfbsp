@@ -195,6 +195,12 @@ void PutReject(WadIO &io, Level &level);
 // some format overlap between them
 void SortSegs(Level &level);
 
+// both PSX/D64 use the LEAFS, 'mathematically' identical to hw-friendly trees 
+// using minisegs, but written out of order due to how the AJBSP impl works
+void PrepareLeafs(Level &level);
+
+//-----------------------------------------------------------------------------
+
 void PutVertices(WadIO &io, Level &level, bool fractional, bool include_new_verts);
 
 void PutSegs_DoomBSP(WadIO &io, const Level &level);
