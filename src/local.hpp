@@ -365,6 +365,9 @@ struct BlockMap
 {
   BlockmapFormat format = BlockmapFormat::DoomBSP;
 
+  // Level bounds
+  MapBoundBox bbox;
+
   // North-west corner point
   int16_t origin_x = 0;
   int16_t origin_y = 0;
