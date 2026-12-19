@@ -85,7 +85,7 @@ static void Blockmap_FindLimits(const Level &level, MapBoundBox &bbox)
 
 void Blockmap_Init(const Level &level, BlockMap &bmap)
 {
-  MapBoundBox bbox;
+  auto &bbox = bmap.bbox;
 
   // find limits of linedefs, and store as map limits
   Blockmap_FindLimits(level, bbox);
@@ -173,28 +173,17 @@ static void Block_AddLine(BlockMap &bmap, const Linedef &L)
     PrintLine(Log::DEBUG, "[{}] {} ({},{}) -> ({},{})", __func__, line_index, x1, y1, x2, y2);
   }
 
-  // TODO, this really isn't needed, we don't support truncated blockmaps anymore
-  const auto bx1_temp = (std::min(x1, x2) - bmap.origin_x) / BlockMap_GridSize;
-  const auto by1_temp = (std::min(y1, y2) - bmap.origin_y) / BlockMap_GridSize;
-  const auto bx2_temp = (std::max(x1, x2) - bmap.origin_x) / BlockMap_GridSize;
-  const auto by2_temp = (std::max(y1, y2) - bmap.origin_y) / BlockMap_GridSize;
-
-  const size_t bx1 = static_cast<size_t>(std::max(bx1_temp, 0));
-  const size_t by1 = static_cast<size_t>(std::max(by1_temp, 0));
-  const size_t bx2 = static_cast<size_t>(std::min(bx2_temp, static_cast<int32_t>(bmap.columns - OFF_BY_ONE)));
-  const size_t by2 = static_cast<size_t>(std::min(by2_temp, static_cast<int32_t>(bmap.rows - OFF_BY_ONE)));
-
-  if (bx2 < bx1 || by2 < by1)
-  {
-    return;
-  }
+  const auto bx1 = static_cast<size_t>(std::min(x1, x2) - bmap.origin_x) / BlockMap_GridSize;
+  const auto by1 = static_cast<size_t>(std::min(y1, y2) - bmap.origin_y) / BlockMap_GridSize;
+  const auto bx2 = static_cast<size_t>(std::max(x1, x2) - bmap.origin_x) / BlockMap_GridSize;
+  const auto by2 = static_cast<size_t>(std::max(y1, y2) - bmap.origin_y) / BlockMap_GridSize;
 
   // handle simple case #1: completely horizontal
   if (by1 == by2)
   {
-    for (size_t bx = bx1; bx <= bx2; bx++)
+    for (auto bx = bx1; bx <= bx2; bx++)
     {
-      const size_t blk_num = by1 * bmap.columns + bx;
+      const auto blk_num = by1 * bmap.columns + bx;
       Block_Add(bmap, blk_num, line_index);
     }
     return;
@@ -203,9 +192,9 @@ static void Block_AddLine(BlockMap &bmap, const Linedef &L)
   // handle simple case #2: completely vertical
   if (bx1 == bx2)
   {
-    for (size_t by = by1; by <= by2; by++)
+    for (auto by = by1; by <= by2; by++)
     {
-      const size_t blk_num = by * bmap.columns + bx1;
+      const auto blk_num = by * bmap.columns + bx1;
       Block_Add(bmap, blk_num, line_index);
     }
     return;
@@ -219,8 +208,8 @@ static void Block_AddLine(BlockMap &bmap, const Linedef &L)
     {
       const size_t blk_num = bx + by * bmap.columns;
 
-      const auto minx = bmap.origin_x + BlockMap_GridSize * static_cast<int32_t>(bx);
-      const auto miny = bmap.origin_y + BlockMap_GridSize * static_cast<int32_t>(by);
+      const auto minx = bmap.origin_x + BlockMap_GridSize * static_cast<int16_t>(bx);
+      const auto miny = bmap.origin_y + BlockMap_GridSize * static_cast<int16_t>(by);
       const auto maxx = minx + BlockMap_GridMask;
       const auto maxy = miny + BlockMap_GridMask;
 
