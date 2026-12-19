@@ -250,47 +250,11 @@ void PutNodes_DoomBSP(WadIO &io, const Level &level)
 void PutLeafs_DoomBSP(WadIO &io, const Level &level)
 {
   io.StartWritingLump("LEAFS");
-  uint16_t actual_seg_index = 0;
 
-  for (auto &subsec : level.subsecs)
+  for (const auto &l : level.leafs)
   {
-    const Segment *seg = subsec->seg_list;
-    const uint16_t seg_count = IndexToShort(subsec->seg_count);
-    const auto le_seg_count = GetLittleEndian(seg_count);
-    io.AddToLump(&le_seg_count, sizeof(le_seg_count));
-
-    if (HAS_BIT(config.debug, DEBUG_BSP))
-    {
-      PrintLine(Log::DEBUG, "[{}] Subsector[{}] leaf references: {}", __func__, subsec->index, seg_count);
-    }
-
-    for (size_t j = 0; j < seg_count; j++)
-    {
-      // Do not remove minisegs from tree before
-      // we are able to write all this
-      MapLeafRefDoomBSP raw;
-      const Vertex *vert = seg->start;
-
-      raw.vertex = GetLittleEndian(IndexToShort(vert->index));
-      if (seg->linedef)
-      {
-        raw.seg = GetLittleEndian(actual_seg_index);
-        actual_seg_index++;
-      }
-      else
-      {
-        raw.seg = NO_INDEX_INT16;
-      }
-
-      io.AddToLump(&raw, sizeof(raw));
-
-      seg = seg->next;
-
-      if (HAS_BIT(config.debug, DEBUG_BSP))
-      {
-        PrintLine(Log::DEBUG, "[{}] Segment = {} Vertex = {}", __func__, +raw.seg, +raw.vertex);
-      }
-    }
+    const auto le_l = GetLittleEndian(IndexToShort(l));
+    io.AddToLump(&le_l, sizeof(le_l));
   }
 }
 
@@ -424,47 +388,11 @@ void PutNodes_DeePBSPV4(WadIO &io, const Level &level)
 void PutLeafs_DeePBSPV4(WadIO &io, const Level &level)
 {
   io.StartWritingLump("LEAFS");
-  uint32_t actual_seg_index = 0;
 
-  for (auto &subsec : level.subsecs)
+  for (const auto &l : level.leafs)
   {
-    const Segment *seg = subsec->seg_list;
-    const uint32_t seg_count = IndexToUInt(subsec->seg_count);
-    const auto le_seg_count = GetLittleEndian(seg_count);
-    io.AddToLump(&le_seg_count, sizeof(le_seg_count));
-
-    if (HAS_BIT(config.debug, DEBUG_BSP))
-    {
-      PrintLine(Log::DEBUG, "[{}] Subsector[{}] leaf references: {}", __func__, subsec->index, seg_count);
-    }
-
-    for (size_t j = 0; j < seg_count; j++)
-    {
-      // Do not remove minisegs from tree before
-      // we are able to write all this
-      MapLeafRefDeePBSPV4 raw;
-      const Vertex *vert = seg->start;
-
-      raw.vertex = GetLittleEndian(IndexToUInt(vert->index));
-      if (seg->linedef)
-      {
-        raw.seg = GetLittleEndian(actual_seg_index);
-        actual_seg_index++;
-      }
-      else
-      {
-        raw.seg = NO_INDEX_INT32;
-      }
-
-      io.AddToLump(&raw, sizeof(raw));
-
-      seg = seg->next;
-
-      if (HAS_BIT(config.debug, DEBUG_BSP))
-      {
-        PrintLine(Log::DEBUG, "[{}] Segment = {} Vertex = {}", __func__, +raw.seg, +raw.vertex);
-      }
-    }
+    const auto le_l = GetLittleEndian(IndexToUInt(l));
+    io.AddToLump(&le_l, sizeof(le_l));
   }
 }
 
