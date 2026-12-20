@@ -410,8 +410,8 @@ void Blockmap_FlattenSorted(BlockMap &bmap)
   {
     if (cell.dup_index != NO_INDEX)
     {
-      const auto duped_offset = bmap.sorted_offsets[cell.dup_index];
-      bmap.sorted_offsets[cell.self_index] = duped_offset;
+      const auto sorted_offset = bmap.sorted_offsets[cell.dup_index];
+      bmap.sorted_offsets[cell.self_index] = sorted_offset;
       continue;
     }
 
