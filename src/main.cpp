@@ -43,6 +43,7 @@ static size_t total_failed_files = 0;
 static size_t total_empty_files = 0;
 static size_t total_built_maps = 0;
 static size_t total_failed_maps = 0;
+static size_t total_empty_maps = 0;
 
 struct map_range_t
 {
@@ -142,13 +143,17 @@ static void VisitFile(std::string_view filename)
         const auto result = BuildLevel(wad, level, in_file);
 
         // handle a failed map (due to lump overflow)
-        if (result == BuildResult::Overflow)
+        switch (result)
         {
+        case BuildResult::Overflow:
           levels_failed += 1;
-        }
-        else
-        {
+          break;
+        case BuildResult::Ok:
           total_built_maps += 1;
+          break;
+        case BuildResult::Empty:
+          total_empty_maps += 1;
+          break;
         }
 
         current = wad.LevelLastLump(current) + 1;
@@ -723,6 +728,11 @@ int32_t main(const int32_t argc, const char *argv[])
     for (const auto &wad : wad_list)
     {
       VisitFile(wad);
+    }
+
+    if (total_empty_maps > 0)
+    {
+      PrintLine(Log::NORMAL, "EMPTY maps skpped: {}",total_empty_maps);
     }
 
     if (total_failed_files > 0)

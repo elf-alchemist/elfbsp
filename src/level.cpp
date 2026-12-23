@@ -103,13 +103,8 @@ bool CheckLinedefInsideBox(int xmin, int ymin, int xmax, int ymax, int x1, int y
 
 /* ----- reading routines ------------------------------ */
 
-static void ValidateLinedef(Level &level, Linedef &line)
+static void ValidateLinedef(Linedef &line)
 {
-  if (line.right || line.left)
-  {
-    level.num_real_lines++;
-  }
-
   if (line.left && line.right && line.left->sector == line.right->sector)
   {
     line.effects |= FX_SelfReferential;
@@ -280,7 +275,7 @@ static void GetLinedefs_Doom(WadIO &io, Level &level)
       l.effects |= FX_TwoSided;
     }
 
-    ValidateLinedef(level, l);
+    ValidateLinedef(l);
 
     if (!config.effects) continue;
 
@@ -381,7 +376,7 @@ static void GetLinedefs_Hexen(WadIO &io, Level &level)
       l.effects |= FX_TwoSided;
     }
 
-    ValidateLinedef(level, l);
+    ValidateLinedef(l);
 
     if (!config.effects) continue;
 
@@ -468,7 +463,7 @@ static void GetLinedefs_Doom64(WadIO &io, Level &level)
       l.effects |= FX_TwoSided;
     }
 
-    ValidateLinedef(level, l);
+    ValidateLinedef(l);
 
     if (!config.effects) continue;
 
@@ -589,7 +584,7 @@ static void GetLinedefs_UDMF(Level &level)
       l.effects |= FX_TwoSided;
     }
 
-    ValidateLinedef(level, l);
+    ValidateLinedef(l);
   }
 }
 
@@ -672,7 +667,7 @@ static BspFormat CheckFormatBSP(const BuildInfo &ctx, Level &level)
 
 /* ----- whole-level routines --------------------------- */
 
-void LoadLevel(WadIO &io, Level &level)
+static bool LoadLevel(WadIO &io, Level &level)
 {
   const auto mark = Benchmarker(__func__);
   auto LEV = io.LumpName(level.lumps.label);
@@ -680,9 +675,6 @@ void LoadLevel(WadIO &io, Level &level)
   level.overflows = false;
 
   PrintLine(Log::NORMAL, "[{}] Reading {}", __func__, LEV);
-
-  level.num_new_vert = 0;
-  level.num_real_lines = 0;
 
   // Ordering is important
   switch (level.map_format)
@@ -730,6 +722,11 @@ void LoadLevel(WadIO &io, Level &level)
               level.vertices.size(), level.sectors.size(), level.sidedefs.size(), level.linedefs.size(), level.things.size());
   }
 
+  if (level.vertices.empty() || level.linedefs.empty() || level.sidedefs.empty() || level.sectors.empty())
+  {
+    return false;
+  }
+
   DetectOverlappingVertices(level);
   DetectOverlappingLines(level);
 
@@ -745,10 +742,57 @@ void LoadLevel(WadIO &io, Level &level)
   default:
     break;
   }
+
+  return true;
 }
 
 //------------------------------------------------------------------------
 // Writing stuff
+//------------------------------------------------------------------------
+
+static void SaveEmptyLevel(WadIO &io, const Level &level)
+{
+  if (io.IsLevelTextmapFormat(level.lumps.label))
+  {
+    size_t l = level.lumps.label;
+
+    while (l < io.NumLumps() && io.LumpName(l) != "ENDMAP")
+    {
+      io.CopyLump(l);
+      l++;
+    }
+
+    io.CreateEmptyLump("ENDMAP");
+  }
+  else
+  {
+    io.CopyLump(level.lumps.label);
+    io.CopyLump(level.lumps.things);
+    io.CopyLump(level.lumps.linedefs);
+    io.CopyLump(level.lumps.sidedefs);
+    io.CopyLump(level.lumps.vertexes);
+    io.CreateEmptyLump("SEGS");
+    io.CreateEmptyLump("SSECTORS");
+    io.CreateEmptyLump("NODES");
+    io.CopyLump(level.lumps.sectors);
+    io.CreateEmptyLump("REJECT");
+    io.CreateEmptyLump("BLOCKMAP");
+
+    if (level.map_format == MapFormat::Hexen)
+    {
+      io.CopyLump(level.lumps.behavior);
+      io.CopyLump(level.lumps.scripts);
+    }
+    else if (level.map_format == MapFormat::Doom64)
+    {
+      io.CopyLump(level.lumps.leafs);
+      io.CopyLump(level.lumps.lights);
+      io.CopyLump(level.lumps.macros);
+      io.CopyLump(level.lumps.scripts);
+    }
+  }
+}
+
 //------------------------------------------------------------------------
 
 static void HandleBinaryMapBSP(WadIO &io, Level &level, BspFormat bsp_format)
@@ -970,11 +1014,17 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
   // Get default
   level.po = config.po;
 
-  LoadLevel(io, level);
+  if (!LoadLevel(io, level))
+  {
+    PrintLine(Log::NORMAL, "[{}] Level {} does not have enough geometry data, skipping.", __func__,
+              io.LumpName(level.lumps.label));
+    SaveEmptyLevel(io, level);
+    return BuildResult::Empty;
+  }
 
   SkipBuild(io, level);
 
-  if (level.num_real_lines > 0 && !level.skip_bsp)
+  if (!level.skip_bsp)
   {
     if (config.analysis)
     {
