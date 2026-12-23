@@ -33,30 +33,30 @@ The DeePBSPV4 format is otherwise identical to the DoomBSP format, but it is use
 
 The ZDBSP family of formats is a more "modern" set compared to the previous two, despite ZNOD and ZGLN coming before DeePBSPV4 was made. This family uses 32-bit index and fractional coordinates by default, attacking the short vertex coordinates issue in the Doom and Hexen map formats, but is otherwise pointless in the Doom 64 format, aside from compression.
 
-| Format    | Doom               | Hexen              | Doom 64            | UDMF               |
-|-----------|--------------------|--------------------|--------------------|--------------------|
-| DoomBSP   | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | N/A                |
-| DeePBSPV4 | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | N/A                |
-| XNOD/ZNOD | :heavy_check_mark: | :heavy_check_mark: | N/A                | :heavy_check_mark: |
-| XGLN/ZGLN | :heavy_check_mark: | :heavy_check_mark: | N/A                | :heavy_check_mark: |
-| XGL2/ZGL2 | :heavy_check_mark: | :heavy_check_mark: | N/A                | :heavy_check_mark: |
-| XGL3/ZGL3 | :heavy_check_mark: | :heavy_check_mark: | N/A                | :heavy_check_mark: |
-| —         | —                  | —                  | —                  | —                  |
-| GL V1     | :x:                | :x:                | N/A                | N/A                |
-| GL V2     | :x:                | :x:                | N/A                | N/A                |
-| GL V3     | :x:                | :x:                | N/A                | N/A                |
-| GL V4     | :x:                | :x:                | N/A                | N/A                |
-| GL V5     | :x:                | :x:                | N/A                | N/A                |
-| —         | —                  | —                  | —                  | —                  |
-| Blockmap  | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| XBM1      | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| —         | —                  | —                  | —                  | —                  |
-| Reject    | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| GL PVS    | :x:                | :x:                | N/A                | N/A                |
-| —         | —                  | —                  | —                  | —                  |
-| Behavior  | N/A                | :x:                | N/A                | :x:                |
-| Macros    | N/A                | N/A                | :x:                | :x:                |
-| —         | —                  | —                  | —                  | —                  |
-| DLight    | :x:                | :x:                | :x:                | N/A                |
-| ZDRay     | N/A                | N/A                | N/A                | :x:                |
-| —         | —                  | —                  | —                  | —                  |
+| Format    | Doom               | Hexen              | PSX Doom           | PSX Final Doom     | Doom 64            | UDMF               |
+|-----------|--------------------|--------------------|--------------------|--------------------|--------------------|--------------------|
+| DoomBSP   | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | N/A                |
+| DeePBSPV4 | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | N/A                |
+| XNOD/ZNOD | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | :heavy_check_mark: |
+| XGLN/ZGLN | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | :heavy_check_mark: |
+| XGL2/ZGL2 | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | :heavy_check_mark: |
+| XGL3/ZGL3 | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | :heavy_check_mark: |
+| —         | —                  | —                  | —                  | —                  | —                  | —                  |
+| GL V1     | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
+| GL V2     | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
+| GL V3     | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
+| GL V4     | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
+| GL V5     | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
+| —         | —                  | —                  | —                  | —                  | —                  | —                  |
+| Blockmap  | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| XBM1      | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| —         | —                  | —                  | —                  | —                  | —                  | —                  |
+| Reject    | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
+| GL PVS    | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
+| —         | —                  | —                  | —                  | —                  | —                  | —                  |
+| Behavior  | N/A                | :x:                | N/A                | N/A                | N/A                | :x:                |
+| Macros    | N/A                | N/A                | N/A                | N/A                | :x:                | :x:                |
+| —         | —                  | —                  | —                  | —                  | —                  | —                  |
+| DLight    | :x:                | :x:                | :x:                | :x:                | :x:                | N/A                |
+| ZDRay     | N/A                | N/A                | N/A                | N/A                | N/A                | :x:                |
+| —         | —                  | —                  | —                  | —                  | —                  | —                  |
