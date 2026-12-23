@@ -109,6 +109,7 @@ void ClearNewVertices(Level &level)
   }
 
   level.num_old_vert = level.vertices.size();
+  level.num_new_vert = 0;
 }
 
 void PruneVerticesAtEnd(Level &level)

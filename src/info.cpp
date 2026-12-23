@@ -177,7 +177,6 @@ void GenerateAnalysis(WadIO &io, Level &level, std::string_view /*filename*/)
     level.FreeSubsecs();
     level.FreeSegs();
     ClearNewVertices(level);
-    level.num_new_vert = 0;
   };
 
   // normal mode, and fast mode
