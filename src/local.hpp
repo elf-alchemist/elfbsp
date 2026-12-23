@@ -448,6 +448,76 @@ struct MapLumps
   size_t behavior = NO_INDEX;
   size_t macros = NO_INDEX;
   size_t scripts = NO_INDEX;
+
+  [[nodiscard]]
+  bool HasBehavior() const
+  {
+    return this->behavior != NO_INDEX;
+  }
+
+  [[nodiscard]]
+  bool HasReject() const
+  {
+    return this->reject != NO_INDEX;
+  }
+
+  [[nodiscard]]
+  bool HasBlockmap() const
+  {
+    return this->blockmap != NO_INDEX;
+  }
+
+  [[nodiscard]]
+  bool HasLeafs() const
+  {
+    return this->leafs != NO_INDEX;
+  }
+
+  [[nodiscard]]
+  bool HasZNodes() const
+  {
+    return this->znodes != NO_INDEX;
+  }
+
+  [[nodiscard]]
+  bool HasBSP() const
+  {
+    return (this->nodes != NO_INDEX) && (this->ssectors != NO_INDEX) && (this->segs != NO_INDEX);
+  }
+
+  [[nodiscard]]
+  bool HasScript() const
+  {
+    return this->scripts != NO_INDEX;
+  }
+
+  [[nodiscard]]
+  bool HasMacros() const
+  {
+    return this->macros != NO_INDEX;
+  }
+
+  [[nodiscard]]
+  bool HasLights() const
+  {
+    return this->lights != NO_INDEX;
+  }
+
+  [[nodiscard]]
+  bool HasBinaryMap() const
+  {
+    return (this->vertexes != NO_INDEX)    //
+           && (this->linedefs != NO_INDEX) //
+           && (this->sidedefs != NO_INDEX) //
+           && (this->sectors != NO_INDEX)  //
+           && (this->things != NO_INDEX);  //
+  }
+
+  [[nodiscard]]
+  bool HasTextMap() const
+  {
+    return this->textmap != NO_INDEX;
+  }
 };
 
 struct Level
@@ -490,7 +560,13 @@ struct Level
   bool skip_bmap = false; // ... if, and only if, the lump already exists ...
   bool skip_rej = false;  // ... for if the lump does not exist, it will be built.
 
-  void SetLumps(WadIO &io, size_t label_index);
+  Level(WadIO &io, size_t i);
+
+  [[nodiscard]]
+  bool NeedsLeafs() const
+  {
+    return (this->map_format == MapFormat::Doom64);
+  }
 
   [[nodiscard]] Vertex &SafeLookupVertex(size_t num, size_t num_line) const;
   [[nodiscard]] Sector *SafeLookupSector(size_t num, size_t num_side, size_t limit) const;

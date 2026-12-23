@@ -99,7 +99,7 @@ static inline short_angle_t VanillaSegAngle(const Segment &seg)
 void PutVertices(WadIO &io, Level &level, bool fractional, bool include_new_verts)
 {
   const size_t vert_count = include_new_verts ? level.vertices.size() : level.num_old_vert;
-  io.StartWritingLump("VERTEXES");
+  io.CreateEmptyLump("VERTEXES");
 
   for (size_t i = 0; i < vert_count; i++)
   {
@@ -127,7 +127,7 @@ void PutVertices(WadIO &io, Level &level, bool fractional, bool include_new_vert
 
 void PutSegs_DoomBSP(WadIO &io, const Level &level)
 {
-  io.StartWritingLump("SEGS");
+  io.CreateEmptyLump("SEGS");
 
   for (auto &seg : level.segs)
   {
@@ -154,7 +154,7 @@ void PutSegs_DoomBSP(WadIO &io, const Level &level)
 
 void PutSubsecs_DoomBSP(WadIO &io, const Level &level)
 {
-  io.StartWritingLump("SSECTORS");
+  io.CreateEmptyLump("SSECTORS");
 
   for (auto &sub : level.subsecs)
   {
@@ -237,7 +237,7 @@ static void PutOneNode_Vanilla(WadIO &io, Node *node, size_t &node_cur_index)
 void PutNodes_DoomBSP(WadIO &io, const Level &level)
 {
   size_t node_cur_index = 0;
-  io.StartWritingLump("NODES");
+  io.CreateEmptyLump("NODES");
 
   PutOneNode_Vanilla(io, level.root_node, node_cur_index);
 
@@ -249,8 +249,6 @@ void PutNodes_DoomBSP(WadIO &io, const Level &level)
 
 void PutLeafs_DoomBSP(WadIO &io, const Level &level)
 {
-  io.StartWritingLump("LEAFS");
-
   for (const auto &l : level.leafs)
   {
     const auto le_l = GetLittleEndian(IndexToShort(l));
@@ -264,7 +262,7 @@ void PutLeafs_DoomBSP(WadIO &io, const Level &level)
 
 void PutSegs_DeePBSPV4(WadIO &io, const Level &level)
 {
-  io.StartWritingLump("SEGS");
+  io.CreateEmptyLump("SEGS");
 
   for (auto &seg : level.segs)
   {
@@ -291,7 +289,7 @@ void PutSegs_DeePBSPV4(WadIO &io, const Level &level)
 
 void PutSubsecs_DeePBSPV4(WadIO &io, const Level &level)
 {
-  io.StartWritingLump("SSECTORS");
+  io.CreateEmptyLump("SSECTORS");
 
   for (auto &sub : level.subsecs)
   {
@@ -374,7 +372,7 @@ static void PutOneNode_DeePBSPV4(WadIO &io, Node *node, size_t &node_cur_index)
 void PutNodes_DeePBSPV4(WadIO &io, const Level &level)
 {
   size_t node_cur_index = 0;
-  io.StartWritingLump("NODES");
+  io.CreateEmptyLump("NODES");
   io.AddToLump("xNd4\0\0\0\0", 8);
 
   PutOneNode_DeePBSPV4(io, level.root_node, node_cur_index);
@@ -387,8 +385,6 @@ void PutNodes_DeePBSPV4(WadIO &io, const Level &level)
 
 void PutLeafs_DeePBSPV4(WadIO &io, const Level &level)
 {
-  io.StartWritingLump("LEAFS");
-
   for (const auto &l : level.leafs)
   {
     const auto le_l = GetLittleEndian(IndexToUInt(l));
@@ -702,7 +698,7 @@ void PutTree_ZDBSP(WadIO &io, Level &level, std::string_view lumpname, BspFormat
 
   SortSegs(level);
 
-  io.StartWritingLump(lumpname);
+  io.CreateEmptyLump(lumpname);
 
   if (bsp_format == BspFormat::XNOD) io.AddToLump(compress ? "ZNOD" : "XNOD", 4);
   if (bsp_format == BspFormat::XGLN) io.AddToLump(compress ? "ZGLN" : "XGLN", 4);

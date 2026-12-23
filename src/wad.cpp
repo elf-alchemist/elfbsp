@@ -109,21 +109,6 @@ WadIO::WadIO(const std::string &in_file, const std::string &out_file)
   this->SafeWrite(&this->write_header, sizeof(this->write_header));
 }
 
-void WadIO::WriteDirectory()
-{
-  // Output stuff
-  const auto num_entries = GetLittleEndian(IndexToUInt(this->write_directory.size()));
-  const auto dir_start = GetLittleEndian(static_cast<uint32_t>(this->write_file.tellp()));
-
-  this->SafeWrite(this->write_directory.data(), sizeof(WadLump) * this->write_directory.size());
-
-  this->write_file.seekp(sizeof(char[4]));
-  this->SafeWrite(&num_entries, sizeof(num_entries));
-  this->SafeWrite(&dir_start, sizeof(dir_start));
-
-  this->directory_written = true;
-}
-
 // call only after seeking
 void WadIO::SafeRead(void *buffer, size_t size)
 {
@@ -182,10 +167,6 @@ bool WadIO::IsLevel(size_t lump_index) const
   // check for UDMF levels
   if (this->IsLevelTextmapFormat(lump_index))
   {
-    if (HAS_BIT(config.debug, DEBUG_WAD))
-    {
-      PrintLine(Log::DEBUG, "[{}] Detected level: {} (UDMF) [Index: {}]", __func__, this->LumpName(lump_index), lump_index);
-    }
     return true;
   }
 
@@ -200,43 +181,7 @@ bool WadIO::IsLevel(size_t lump_index) const
     required_lumps |= WhatLevelPart(this->LumpName(lump_index + i));
   }
 
-  // Have found all required lumps?
-  if (HAS_ALL(required_lumps, HAS_REQUIRED_LUMPS))
-  {
-    if (HAS_BIT(config.debug, DEBUG_WAD))
-    {
-      const auto format = static_cast<size_t>(this->LevelFormat(lump_index));
-      PrintLine(Log::DEBUG, "[{}] Detected level: {} ({}) [Index: {}]", __func__, this->LumpName(lump_index),
-                format_name[format].data(), lump_index);
-    }
-    return true;
-  }
-  else
-  {
-    return false;
-  }
-}
-
-MapFormat WadIO::LevelFormat(size_t lump_index) const
-{
-  // UDMF maps can contain BEHAVIOR or MACROS
-  // check exclusively TEXTMAP
-  if (this->IsLevelTextmapFormat(lump_index))
-  {
-    return MapFormat::UDMF;
-  }
-
-  if (this->LevelHasLump(lump_index, "BEHAVIOR"))
-  {
-    return MapFormat::Hexen;
-  }
-
-  if (this->LevelHasLump(lump_index, "LIGHTS") && this->LevelHasLump(lump_index, "MACROS"))
-  {
-    return MapFormat::Doom64;
-  }
-
-  return MapFormat::Doom;
+  return HAS_ALL(required_lumps, HAS_REQUIRED_LUMPS);
 }
 
 size_t WadIO::LevelLastLump(size_t lump_index) const
@@ -289,11 +234,6 @@ size_t WadIO::LevelLookupLump(size_t lump_index, std::string_view name) const
   return NO_INDEX; // not found
 }
 
-bool WadIO::LevelHasLump(size_t lump_index, std::string_view name) const
-{
-  return this->LevelLookupLump(lump_index, name) != NO_INDEX;
-}
-
 //
 // Write operations
 //
@@ -321,44 +261,40 @@ void WadIO::CreateEmptyLump(std::string_view name)
   this->write_directory.push_back(lump);
 }
 
-void WadIO::WriteLump(std::string_view name, const void *data, size_t size)
-{
-  WadLump lump;
-  CopyLumpStringView(lump.name, name);
-  lump.pos = GetLittleEndian(static_cast<int32_t>(this->write_file.tellp()));
-  lump.size = IndexToInt(size);
-  this->write_directory.push_back(lump);
-  this->SafeWrite(data, size);
-}
-
-void WadIO::CopyLump(size_t index)
-{
-  auto lump = this->ReadLump<byte>(index);
-  if (index < this->NumLumps())
-  {
-    this->WriteLump(this->LumpName(index), lump.data(), lump.size());
-  }
-}
-
-void WadIO::LevelCopyLump(size_t lump, std::string_view name)
-{
-  this->CopyLump(this->LevelLookupLump(lump, name));
-}
-
-//
-// Partial writing
-//
-
-void WadIO::StartWritingLump(std::string_view name)
-{
-  this->CreateEmptyLump(name);
-}
-
 void WadIO::AddToLump(const void *data, size_t len)
 {
   const size_t current = this->write_directory.size() - 1;
   this->SafeWrite(data, len);
   this->write_directory[current].size += static_cast<int32_t>(len);
+}
+
+void WadIO::CopyLump(size_t lump_index)
+{
+  auto lump = this->ReadLump<byte>(lump_index);
+  if (lump_index < this->NumLumps())
+  {
+    WadLump out_lump;
+    CopyLumpStringView(out_lump.name, this->LumpName(lump_index));
+    out_lump.pos = GetLittleEndian(static_cast<int32_t>(this->write_file.tellp()));
+    out_lump.size = IndexToInt(lump.size());
+    this->write_directory.push_back(out_lump);
+    this->SafeWrite(lump.data(), lump.size());
+  }
+}
+
+void WadIO::WriteDirectory()
+{
+  // Output stuff
+  const auto num_entries = GetLittleEndian(IndexToUInt(this->write_directory.size()));
+  const auto dir_start = GetLittleEndian(static_cast<uint32_t>(this->write_file.tellp()));
+
+  this->SafeWrite(this->write_directory.data(), sizeof(WadLump) * this->write_directory.size());
+
+  this->write_file.seekp(sizeof(char[4]));
+  this->SafeWrite(&num_entries, sizeof(num_entries));
+  this->SafeWrite(&dir_start, sizeof(dir_start));
+
+  this->directory_written = true;
 }
 
 //

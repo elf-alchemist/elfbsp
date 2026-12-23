@@ -23,28 +23,67 @@
 
 #include "local.hpp"
 
-void Level::SetLumps(WadIO &io, size_t label_index)
+static MapFormat LevelFormat(const Level &level)
 {
-  this->lumps.label = label_index;
-  this->map_format = io.LevelFormat(this->lumps.label);
+  const auto &ml = level.lumps;
 
-  this->lumps.textmap = io.LevelLookupLump(this->lumps.label, "TEXTMAP");
-  this->lumps.things = io.LevelLookupLump(this->lumps.label, "THINGS");
-  this->lumps.linedefs = io.LevelLookupLump(this->lumps.label, "LINEDEFS");
-  this->lumps.sidedefs = io.LevelLookupLump(this->lumps.label, "SIDEDEFS");
-  this->lumps.vertexes = io.LevelLookupLump(this->lumps.label, "VERTEXES");
-  this->lumps.sectors = io.LevelLookupLump(this->lumps.label, "SECTORS");
-  this->lumps.lights = io.LevelLookupLump(this->lumps.label, "LIGHTS");
-  this->lumps.znodes = io.LevelLookupLump(this->lumps.label, "ZNODES");
-  this->lumps.nodes = io.LevelLookupLump(this->lumps.label, "NODES");
-  this->lumps.ssectors = io.LevelLookupLump(this->lumps.label, "SSECTORS");
-  this->lumps.segs = io.LevelLookupLump(this->lumps.label, "SEGS");
-  this->lumps.leafs = io.LevelLookupLump(this->lumps.label, "LEAFS");
-  this->lumps.reject = io.LevelLookupLump(this->lumps.label, "REJECT");
-  this->lumps.blockmap = io.LevelLookupLump(this->lumps.label, "BLOCKMAP");
-  this->lumps.behavior = io.LevelLookupLump(this->lumps.label, "BEHAVIOR");
-  this->lumps.macros = io.LevelLookupLump(this->lumps.label, "MACROS");
-  this->lumps.scripts = io.LevelLookupLump(this->lumps.label, "SCRIPTS");
+  // UDMF maps definitionally use TEXTMAP, not present in any other format
+  if (ml.HasTextMap())
+  {
+    return MapFormat::UDMF;
+  }
+
+  // Certain to be a binary map format, from now on
+  // We already checked for base geometry lumps in WadIO::IsLevel()
+
+  // If it has a compiled ACS bytecode lump, even if empty, it is always Hexen
+  if (ml.HasBehavior())
+  {
+    return MapFormat::Hexen;
+  }
+
+  // If it has both compiled RGB lighting, AND, it is always Doom 64
+  if (ml.HasLights() && ml.HasMacros())
+  {
+    return MapFormat::Doom64;
+  }
+
+  return MapFormat::Doom;
+}
+
+Level::Level(WadIO &io, size_t i)
+{
+  constexpr std::string_view format_name[] = {"ERROR", "Doom", "Hexen", "PSX Doom", "PSX Final Doom", "Doom64", "UDMF"};
+
+  auto &ml = this->lumps;
+
+  ml.label = i;
+
+  ml.textmap = io.LevelLookupLump(i, "TEXTMAP");
+  ml.things = io.LevelLookupLump(i, "THINGS");
+  ml.linedefs = io.LevelLookupLump(i, "LINEDEFS");
+  ml.sidedefs = io.LevelLookupLump(i, "SIDEDEFS");
+  ml.vertexes = io.LevelLookupLump(i, "VERTEXES");
+  ml.sectors = io.LevelLookupLump(i, "SECTORS");
+  ml.lights = io.LevelLookupLump(i, "LIGHTS");
+  ml.znodes = io.LevelLookupLump(i, "ZNODES");
+  ml.nodes = io.LevelLookupLump(i, "NODES");
+  ml.ssectors = io.LevelLookupLump(i, "SSECTORS");
+  ml.segs = io.LevelLookupLump(i, "SEGS");
+  ml.leafs = io.LevelLookupLump(i, "LEAFS");
+  ml.reject = io.LevelLookupLump(i, "REJECT");
+  ml.blockmap = io.LevelLookupLump(i, "BLOCKMAP");
+  ml.behavior = io.LevelLookupLump(i, "BEHAVIOR");
+  ml.macros = io.LevelLookupLump(i, "MACROS");
+  ml.scripts = io.LevelLookupLump(i, "SCRIPTS");
+
+  this->map_format = LevelFormat(*this);
+
+  if (HAS_BIT(config.debug, DEBUG_WAD))
+  {
+    const auto f = static_cast<size_t>(this->map_format);
+    PrintLine(Log::DEBUG, "[{}] Detected level: {} ({}) [Lump num: {}]", __func__, io.LumpName(i), format_name[f], i);
+  }
 }
 
 Vertex &Level::SafeLookupVertex(size_t num, size_t num_line) const

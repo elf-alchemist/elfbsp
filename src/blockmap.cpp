@@ -533,14 +533,14 @@ void PutBlockmap(WadIO &io, Level &level)
 {
   if (level.skip_bmap)
   {
-    io.LevelCopyLump(level.lumps.label, "BLOCKMAP");
+    io.CopyLump(level.lumps.blockmap);
     return;
   }
 
   const auto mark = Benchmarker(__func__);
 
   BlockMap bmap;
-  io.StartWritingLump("BLOCKMAP");
+  io.CreateEmptyLump("BLOCKMAP");
 
   // just leave an empty blockmap lump
   if (level.linedefs.empty())

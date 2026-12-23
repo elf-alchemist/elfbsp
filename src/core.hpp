@@ -436,8 +436,6 @@ enum class MapFormat
   UDMF,
 };
 
-static std::string_view format_name[] = {"ERROR", "Doom Format", "Hexen Format", "Doom64 Format", "UDMF"};
-
 // Lump order in a map WAD: each map needs a couple of lumps
 // to provide a complete scene geometry description.
 enum lump_order_t
@@ -495,118 +493,116 @@ struct MapVertexFractional
 
 struct MapLinedefDoom
 {
-  uint16_t start;   // from this vertex...
-  uint16_t end;     // ... to this vertex
-  uint16_t flags;   // linedef flags (impassible, etc)
-  uint16_t special; // special type (0 for none, 97 for teleporter, etc)
-  uint16_t tag;     // this linedef activates the sector with same tag
-  uint16_t right;   // right sidedef
-  uint16_t left;    // left sidedef (only if this line adjoins 2 sectors)
+  uint16_t start;
+  uint16_t end;
+  uint16_t flags;
+  uint16_t special;
+  uint16_t tag;
+  uint16_t right;
+  uint16_t left;
 } PACKEDATTR;
 
 struct MapSidedefDoom
 {
-  int16_t x_offset;  // X offset for texture
-  int16_t y_offset;  // Y offset for texture
-  char upper_tex[8]; // texture name for the part above
-  char lower_tex[8]; // texture name for the part below
-  char mid_tex[8];   // texture name for the regular part
-  uint16_t sector;   // adjacent sector
+  int16_t x_offset;
+  int16_t y_offset;
+  char upper_tex[8];
+  char lower_tex[8];
+  char mid_tex[8];
+  uint16_t sector;
 } PACKEDATTR;
 
 struct MapSectorDoom
 {
-  int16_t floorh;    // floor height
-  int16_t ceilh;     // ceiling height
-  char floor_tex[8]; // floor texture
-  char ceil_tex[8];  // ceiling texture
-  uint16_t light;    // light level (0-255)
-  uint16_t type;     // special type (0 = normal, 9 = secret, ...)
-  uint16_t tag;      // sector activated by a linedef with same tag
+  int16_t floorh;
+  int16_t ceilh;
+  char floor_tex[8];
+  char ceil_tex[8];
+  uint16_t light;
+  uint16_t type;
+  uint16_t tag;
 } PACKEDATTR;
 
 struct MapThingDoom
 {
-  int16_t x;        // x position of thing
-  int16_t y;        // y position of thing
-  int16_t angle;    // angle thing faces (degrees)
-  int16_t type;     // type of thing
-  uint16_t options; // when appears, deaf, etc..
+  int16_t x;
+  int16_t y;
+  int16_t angle;
+  int16_t type;
+  uint16_t options;
 } PACKEDATTR;
 
 // -JL- Hexen definition
 struct MapLinedefHexen
 {
-  uint16_t start;  // from this vertex...
-  uint16_t end;    // ... to this vertex
-  uint16_t flags;  // linedef flags (impassible, etc)
-  uint8_t special; // special type
-  uint8_t args[5]; // special arguments
-  uint16_t right;  // right sidedef
-  uint16_t left;   // left sidedef
+  uint16_t start;
+  uint16_t end;
+  uint16_t flags;
+  uint8_t special;
+  uint8_t args[5];
+  uint16_t right;
+  uint16_t left;
 } PACKEDATTR;
 
 struct MapThingHexen
 {
-  int16_t tid;      // tag id (for scripts/specials)
-  int16_t x;        // x position
-  int16_t y;        // y position
-  int16_t height;   // start height above floor
-  int16_t angle;    // angle thing faces
-  int16_t type;     // type of thing
-  uint16_t options; // when appears, deaf, dormant, etc..
-  uint8_t special;  // special type
-  uint8_t args[5];  // special arguments
+  int16_t tid;
+  int16_t x;
+  int16_t y;
+  int16_t height;
+  int16_t angle;
+  int16_t type;
+  uint16_t options;
+  uint8_t special;
+  uint8_t args[5];
 } PACKEDATTR;
 
-// -Elf- Doom64 definitions
-// Some are shared with PSX Doom's and PSX Final Doom's formats
-// but we don't support those
-//
-// ... yet.
+// [Elf] Console Doom definitions
+
+struct MapSidedefPSXFinalDoom
+{
+  int16_t x_offset;
+  int16_t y_offset;
+  uint16_t upper_tex;
+  uint16_t lower_tex;
+  uint16_t mid_tex;
+  uint16_t sector;
+} PACKEDATTR;
 
 struct MapThingDoom64
 {
-  int16_t x;        // x position of thing
-  int16_t y;        // y position of thing
-  int16_t z;        // y position of thing
-  int16_t angle;    // angle thing faces (degrees)
-  int16_t type;     // type of thing
-  uint16_t options; // when appears, deaf, etc..
+  int16_t x;
+  int16_t y;
+  int16_t z;
+  int16_t angle;
+  int16_t type;
+  uint16_t options;
 } PACKEDATTR;
 
 struct MapLinedefDoom64
 {
-  uint16_t start;   // from this vertex...
-  uint16_t end;     // ... to this vertex
-  uint32_t flags;   // linedef flags (impassible, etc)
-  uint16_t special; // special type
-  uint16_t tag;     // this linedef activates the sector with same tag
-  uint16_t right;   // right sidedef
-  uint16_t left;    // left sidedef (only if this line adjoins 2 sectors)
-} PACKEDATTR;
-
-struct MapSidedefDoom64
-{
-  int16_t x_offset;   // X offset for texture
-  int16_t y_offset;   // Y offset for texture
-  uint16_t upper_tex; // texture index for the part above
-  uint16_t lower_tex; // texture index for the part below
-  uint16_t mid_tex;   // texture index for the regular part
-  uint16_t sector;    // adjacent sector
+  uint16_t start;
+  uint16_t end;
+  uint32_t flags;
+  uint16_t special;
+  uint16_t tag;
+  uint16_t right;
+  uint16_t left;
 } PACKEDATTR;
 
 struct MapSectorDoom64
 {
-  int16_t floorh;     // floor height
-  int16_t ceilh;      // ceiling height
-  uint16_t floor_tex; // floor texture
-  uint16_t ceil_tex;  // ceiling texture
-  uint16_t colors[5]; // hardware rendering colors, LIGHTS
-  uint16_t special;   // special type
-  uint16_t tag;       // tag number
-  uint16_t flags;     // reverb, damage, water, etc
+  int16_t floorh;
+  int16_t ceilh;
+  uint16_t floor_tex;
+  uint16_t ceil_tex;
+  uint16_t colors[5];
+  uint16_t special;
+  uint16_t tag;
+  uint16_t flags;
 } PACKEDATTR;
+
+// [Elf] Universal Doom Map Format
 
 struct UVertexMinimal
 {
@@ -750,12 +746,16 @@ static_size(MapLinedefDoom, 14);
 static_size(MapSidedefDoom, 30);
 static_size(MapSectorDoom, 26);
 static_size(MapThingDoom, 10);
+
 static_size(MapLinedefHexen, 16);
 static_size(MapThingHexen, 20);
+
+static_size(MapSidedefPSXFinalDoom, 12);
+
 static_size(MapThingDoom64, 12);
 static_size(MapLinedefDoom64, 16);
-static_size(MapSidedefDoom64, 12);
 static_size(MapSectorDoom64, 24);
+
 static_size(MapBoundBox, 8);
 static_size(MapBlockmapHeader, 8);
 static_size(MapBlockmapHeaderXBM1, 16);

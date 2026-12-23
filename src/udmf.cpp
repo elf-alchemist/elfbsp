@@ -671,7 +671,7 @@ void ParseTextMap(const WadIO &io, Level &level, std::span<char> lump)
 void ParseUDMF(WadIO &io, Level &level)
 {
   // Get lump data, init parsing
-  auto lump = io.ReadLevelLump<char>(level.lumps.label, "TEXTMAP");
+  auto lump = io.ReadLump<char>(level.lumps.textmap);
 
   // Now, parse it all
   ParseTextMap(io, level, lump);

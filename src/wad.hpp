@@ -82,26 +82,17 @@ public:
   bool IsLevelLump(size_t lump_index) const;
   bool IsLevelTextmapFormat(size_t lump_index) const;
   bool IsLevel(size_t lump_index) const;
-  MapFormat LevelFormat(size_t lump_index) const;
   size_t LevelLastLump(size_t lump_index) const;
   size_t LevelLookupLump(size_t lump_index, std::string_view name) const;
-  bool LevelHasLump(size_t lump_index, std::string_view name) const;
   template <typename T>
   std::vector<T> ReadLump(size_t lump_index);
-  template <typename T>
-  std::vector<T> ReadLevelLump(size_t lump_index, std::string_view name);
 
   // Write operations
   void SafeWrite(const void *buffer, size_t size);
   void CreateEmptyLump(std::string_view name);
-  void WriteLump(std::string_view name, const void *data, size_t size);
-  void CopyLump(size_t index);
-  void LevelCopyLump(size_t lump, std::string_view name);
-  void WriteDirectory();
-
-  // Partial writing
-  void StartWritingLump(std::string_view name);
   void AddToLump(const void *data, size_t len);
+  void CopyLump(size_t lump_index);
+  void WriteDirectory();
 
   WadIO &operator<<(std::integral auto value)
   {
@@ -119,9 +110,6 @@ public:
   void Finish_Zlib();
 };
 
-//
-// fuck C++ start
-//
 template <typename T>
 std::vector<T> WadIO::ReadLump(size_t lump_index)
 {
@@ -145,13 +133,3 @@ std::vector<T> WadIO::ReadLump(size_t lump_index)
   this->SafeRead(lump.data(), size * sizeof(T));
   return lump;
 }
-
-template <typename T>
-std::vector<T> WadIO::ReadLevelLump(size_t lump_index, std::string_view name)
-{
-  return ReadLump<T>(this->LevelLookupLump(lump_index, name));
-}
-
-//
-// fuck C++ end
-//
