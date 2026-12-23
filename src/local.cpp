@@ -22,8 +22,24 @@
 //------------------------------------------------------------------------------
 
 #include "local.hpp"
+#include "core.hpp"
 
-static MapFormat LevelFormat(const Level &level)
+bool TryRead_Doom(const WadIO &io, const Level &level)
+{
+  return false;
+}
+
+bool TryRead_PSXDoom(const WadIO &io, const Level &level)
+{
+  return false;
+}
+
+bool TryRead_PSXFinalDoom(const WadIO &io, const Level &level)
+{
+  return false;
+}
+
+static MapFormat LevelFormat(WadIO &io, const Level &level)
 {
   const auto &ml = level.lumps;
 
@@ -48,7 +64,62 @@ static MapFormat LevelFormat(const Level &level)
     return MapFormat::Doom64;
   }
 
-  return MapFormat::Doom;
+  // At this point, we don't know what format it can be just from the lumps
+  // There are two tricks, check the lumps for their divisibility and run a validator
+  // Divisibility gets most of the cases, however, modular arithmetic tells
+  auto Match = [&](size_t lump, size_t struct_size) -> bool { return 0 == (io.LumpLength(lump) % struct_size); };
+
+  // Case 1: Vertices are a multiple of 4, but not 8, guaranteed to be vanilla Doom
+  auto vertexes_int = Match(ml.vertexes, sizeof(MapVertexIntegral));
+  auto vertexes_frac = Match(ml.vertexes, sizeof(MapVertexFractional));
+  if (vertexes_int and not vertexes_frac)
+  {
+    return MapFormat::Doom;
+  }
+
+  // Case 2: Sidedef matches PSXFD, but not vanilla Doom or PSXD
+  auto sidedefs_d = Match(ml.sidedefs, sizeof(MapSidedefDoom));
+  auto sidedefs_psxfd = Match(ml.sidedefs, sizeof(MapSidedefPSXFinalDoom));
+  if (sidedefs_psxfd and not sidedefs_d)
+  {
+    return MapFormat::PSX_FinalDoom;
+  }
+
+  // Case 3: When either:
+  // * Already compiled with LEAFS
+  // * Not compiled with LEAFS
+  // * Not matching Doom sectors
+  //
+  // And matching PSXD _xor_ PSXFD sector, then guaranteed to _NOT_ be vanilla Doom
+  auto sector_d = Match(ml.sectors, sizeof(MapSectorDoom));
+  auto sector_psxd = Match(ml.sectors, sizeof(MapSectorPSXDoom));
+  auto sector_psxfd = Match(ml.sectors, sizeof(MapSectorPSXFinalDoom));
+  if (ml.HasLeafs() or not sector_d)
+  {
+    if (sector_psxd and not sector_psxfd) return MapFormat::PSX_Doom;
+    if (sector_psxfd and not sector_psxd) return MapFormat::PSX_FinalDoom;
+  }
+
+  // If nothing was proven mathematically, then dry-read
+  PrintLine(Log::NORMAL, "[{}] Could not ", __func__);
+
+  if (vertexes_int and sidedefs_d and sector_d and TryRead_Doom(io, level))
+  {
+    return MapFormat::Doom;
+  }
+
+  if (vertexes_frac and sidedefs_d and sector_psxd and TryRead_PSXDoom(io, level))
+  {
+    return MapFormat::PSX_Doom;
+  }
+
+  if (vertexes_frac and sidedefs_psxfd and sector_psxfd and TryRead_PSXFinalDoom(io, level))
+  {
+    return MapFormat::PSX_FinalDoom;
+  }
+
+  // All else fails, dont bother
+  return MapFormat::Invalid;
 }
 
 Level::Level(WadIO &io, size_t i)
@@ -77,7 +148,7 @@ Level::Level(WadIO &io, size_t i)
   ml.macros = io.LevelLookupLump(i, "MACROS");
   ml.scripts = io.LevelLookupLump(i, "SCRIPTS");
 
-  this->map_format = LevelFormat(*this);
+  this->map_format = LevelFormat(io, *this);
 
   if (HAS_BIT(config.debug, DEBUG_WAD))
   {

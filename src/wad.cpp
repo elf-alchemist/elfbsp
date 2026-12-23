@@ -125,6 +125,11 @@ size_t WadIO::NumLumps() const
   return this->read_directory.size();
 }
 
+size_t WadIO::LumpLength(size_t lump_index) const
+{
+  return static_cast<size_t>(this->read_directory[lump_index].size);
+}
+
 std::string_view WadIO::LumpName(size_t lump_index) const
 {
   SYS_ASSERT(lump_index < this->NumLumps());

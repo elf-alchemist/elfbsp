@@ -78,6 +78,7 @@ public:
   // Read operations
   void SafeRead(void *buffer, size_t size);
   size_t NumLumps() const;
+  size_t LumpLength(size_t lump_index) const;
   std::string_view LumpName(size_t lump_index) const;
   bool IsLevelLump(size_t lump_index) const;
   bool IsLevelTextmapFormat(size_t lump_index) const;
