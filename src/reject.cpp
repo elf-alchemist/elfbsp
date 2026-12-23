@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <atomic>
 #include <span>
+#include <mutex>
 
 #include "core.hpp"
 #include "local.hpp"

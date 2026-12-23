@@ -103,7 +103,7 @@ static void ComputeTotalBspHeights(const Node *node, size_t depth, double &leaf_
   }
 }
 
-void GenerateAnalysis(WadIO &io, Level &level, std::string_view /*filename*/)
+void GenerateAnalysis(const WadIO &io, Level &level, std::string_view /*filename*/)
 {
   const auto mark = Benchmarker(__func__);
   const auto generate_analysis_data = [&io, &level](bool is_fast, size_t split_cost) -> auto

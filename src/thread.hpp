@@ -23,7 +23,6 @@
 #include <atomic>
 #include <barrier>
 #include <cstddef>
-#include <mutex>
 #include <new>
 #include <thread>
 #include <vector>

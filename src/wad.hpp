@@ -95,7 +95,7 @@ public:
   void SafeWrite(const void *buffer, size_t size);
   void CreateEmptyLump(std::string_view name);
   void WriteLump(std::string_view name, const void *data, size_t size);
-  void CopyLump(size_t lump);
+  void CopyLump(size_t index);
   void LevelCopyLump(size_t lump, std::string_view name);
   void WriteDirectory();
 
