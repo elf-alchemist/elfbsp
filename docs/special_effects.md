@@ -44,6 +44,10 @@ This is used to protect deep water and invisible lifts/stairs from being messed 
 | "No Blockmap"                                        | :heavy_check_mark:   | Do not add this linedef to the blockmap |
 | "Never show on automap" AND "Always show on automap" | :heavy_check_mark:   | Do not add this linedef to the blockmap |
 
+| Sector Special | Supported in ELFBSP? | Description |
+|----------------|----------------------|-------------|
+| 666            | :heavy_check_mark:   | Blocks visibility from other sectors in REJECT. Makes enemies blind to players in it. |
+
 ## UDMF
 
 Currently no special effects are supported on the UDMF format.
