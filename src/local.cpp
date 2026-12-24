@@ -34,7 +34,7 @@ static bool ValidateLumpASCII(const char *lumpname)
 
     // Is it a control character? Or is it a DEL-or-beyond?
     // Then it cannot be an actual ASCII lump string
-    if ((c > '\0' && c < ' ') || c >= 127)
+    if ((c > '\0' && c < ' ') || c >= 127 || c < '\0')
     {
       return false;
     }
