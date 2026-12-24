@@ -193,9 +193,9 @@ static MapFormat LevelFormat(WadIO &io, const Level &level)
     if (sector_psxfd and not sector_psxd) return MapFormat::PSX_FinalDoom;
   }
 
-  // Case 5: When matching Doom sidedefs, the guaranteed to _NOT_ be PSXFD
-  // Now, match either Doom or PSXD
-  if (sidedef_d)
+  // Case 5: When matching Doom sidedefs, but not PSXFD
+  // Then guaranteed to be either Doom or PSXD
+  if (sidedef_d and not sidedef_psxfd)
   {
     if (sector_d and not sector_psxd) return MapFormat::Doom;
     if (sector_psxd and not sector_d) return MapFormat::PSX_Doom;
