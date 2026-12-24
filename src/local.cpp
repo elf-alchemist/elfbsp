@@ -134,7 +134,7 @@ static MapFormat LevelFormat(WadIO &io, const Level &level)
     return MapFormat::Hexen;
   }
 
-  // If it has both compiled RGB lighting, AND, it is always Doom 64
+  // If it has both compiled RGB lighting, AND line special script sequence, it is always Doom 64
   if (ml.HasLights() && ml.HasMacros())
   {
     return MapFormat::Doom64;
@@ -151,56 +151,71 @@ static MapFormat LevelFormat(WadIO &io, const Level &level)
   // There are two tricks, check the lumps for their divisibility and run a validator
   // * Divisibility gets most of the cases, however, such a test will eventually hit edgecases where
   //   lumps of a certain size can be divisible by different values, sooner or later.
-  // * If the math isn't on our side, lets run a tester to dry read the lumps and see if nothings corrupted.
+  // * If the math isn't on our side, lets run a tester to dry read the lumps and see if nothing's corrupted.
   const auto Match = [&](size_t lump, size_t struct_size) -> bool { return 0 == (io.LumpLength(lump) % struct_size); };
 
   // Case 1: Vertices are a multiple of 4, but not 8, guaranteed to be vanilla Doom
-  const auto vertexes_int = Match(ml.vertexes, sizeof(MapVertexIntegral));
-  const auto vertexes_frac = Match(ml.vertexes, sizeof(MapVertexFractional));
-  if (vertexes_int and not vertexes_frac)
+  const auto vertex_int = Match(ml.vertexes, sizeof(MapVertexIntegral));
+  const auto vertex_frac = Match(ml.vertexes, sizeof(MapVertexFractional));
+  if (vertex_int and not vertex_frac)
   {
     return MapFormat::Doom;
   }
 
   // Case 2: Sidedef matches PSXFD, but not vanilla Doom or PSXD
-  const auto sidedefs_d = Match(ml.sidedefs, sizeof(MapSidedefDoom));
-  const auto sidedefs_psxfd = Match(ml.sidedefs, sizeof(MapSidedefPSXFinalDoom));
-  if (sidedefs_psxfd and not sidedefs_d)
+  const auto sidedef_d = Match(ml.sidedefs, sizeof(MapSidedefDoom));
+  const auto sidedef_psxfd = Match(ml.sidedefs, sizeof(MapSidedefPSXFinalDoom));
+  if (sidedef_psxfd and not sidedef_d)
   {
     return MapFormat::PSX_FinalDoom;
   }
 
-  // Case 3: When either:
-  // * Has LEAFS
-  // * Not matching Doom sectors
-  // And matching PSXD _xor_ PSXFD sector, then guaranteed to _NOT_ be vanilla Doom
+  // Case 3: Matches a given sector, but not others
   const auto sector_d = Match(ml.sectors, sizeof(MapSectorDoom));
   const auto sector_psxd = Match(ml.sectors, sizeof(MapSectorPSXDoom));
   const auto sector_psxfd = Match(ml.sectors, sizeof(MapSectorPSXFinalDoom));
+
+  if (sector_d and not sector_psxd and not sector_psxfd) return MapFormat::Doom;
+  if (sector_psxd and not sector_d and not sector_psxfd) return MapFormat::PSX_Doom;
+  if (sector_psxfd and not sector_d and not sector_psxd) return MapFormat::PSX_FinalDoom;
+
+  // Case 4:
+  // When matching either:
+  //  1) Has LEAFS
+  //  2) Not matching Doom sectors
+  // Then guaranteed to _NOT_ be vanilla Doom. And then matching either:
+  //  1) PSXD _xor_ PSXFD sector
+  //  2) Doom sidedef but not PSXFD sidedef
   if (ml.HasLeafs() or not sector_d)
   {
+    if (sidedef_d and not sidedef_psxfd) return MapFormat::PSX_Doom;
     if (sector_psxd and not sector_psxfd) return MapFormat::PSX_Doom;
     if (sector_psxfd and not sector_psxd) return MapFormat::PSX_FinalDoom;
   }
 
-  // If nothing was proven mathematically, then dry-read
-  const auto mark = Benchmarker(__func__);
-  if (config.verbose)
+  // Case 5: When matching Doom sidedefs, the guaranteed to _NOT_ be PSXFD
+  // Now, match either Doom or PSXD
+  if (sidedef_d)
   {
-    PrintLine(Log::NORMAL, "[{}] Could not immediately identify map format from lumps. Running tester.", __func__);
+    if (sector_d and not sector_psxd) return MapFormat::Doom;
+    if (sector_psxd and not sector_d) return MapFormat::PSX_Doom;
   }
 
-  if (vertexes_int and sidedefs_d and sector_d and TryRead_Doom(io, level))
+  // If nothing was proven mathematically, then dry-read
+  const auto mark = Benchmarker("FormatHeuristic");
+  PrintLine(Log::NORMAL, "[{}] Could not immediately identify map format from lumps. Running heuristic.", __func__);
+
+  if (vertex_int and sidedef_d and sector_d and TryRead_Doom(io, level))
   {
     return MapFormat::Doom;
   }
 
-  if (vertexes_frac and sidedefs_d and sector_psxd and TryRead_PSXDoom(io, level))
+  if (vertex_frac and sidedef_d and sector_psxd and TryRead_PSXDoom(io, level))
   {
     return MapFormat::PSX_Doom;
   }
 
-  if (vertexes_frac and sidedefs_psxfd and sector_psxfd and TryRead_PSXFinalDoom(io, level))
+  if (vertex_frac and sidedef_psxfd and sector_psxfd and TryRead_PSXFinalDoom(io, level))
   {
     return MapFormat::PSX_FinalDoom;
   }
