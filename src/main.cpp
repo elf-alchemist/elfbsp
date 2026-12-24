@@ -506,6 +506,26 @@ static int32_t ParseLongArgument(std::string name, const int32_t argc, const cha
 
     used = 1;
   }
+  else if (name == "--assumed-map-format")
+  {
+    if (argc < 1 || !isdigit(argv[0][0]))
+    {
+      throw RuntimeException("missing value for '--assumed-map-format' option");
+    }
+
+    const auto val = std::stoi(argv[0]);
+
+    if (val < 0 || val > 2)
+    {
+      throw RuntimeException("illegal value for '--assumed-map-format' option");
+    }
+
+    if (val == 2) config.assumed_map_format = MapFormat::PSX_FinalDoom;
+    else if (val == 1) config.assumed_map_format = MapFormat::PSX_Doom;
+    else if (val == 0) config.assumed_map_format = MapFormat::Doom;
+
+    used = 1;
+  }
   else if (name == "--type")
   {
     if (argc < 1 || !isdigit(argv[0][0]))

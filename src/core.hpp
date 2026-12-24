@@ -1111,6 +1111,7 @@ struct BuildInfo
   size_t total_warnings = 0;
   uint32_t debug = DEBUG_NONE;
 
+  MapFormat assumed_map_format = MapFormat::Invalid;
   BspFormat bsp_format = BspFormat::XNOD;
   BlockmapFormat bmap_format = BlockmapFormat::DoomBSP;
   bool fast = false;     // use a faster method to pick nodes
