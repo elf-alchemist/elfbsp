@@ -56,8 +56,7 @@ Vertex &Level::SafeLookupVertex(size_t num, size_t num_line) const
   return *vertices[num];
 }
 
-template<size_t limit>
-Sector *Level::SafeLookupSector(size_t num, size_t num_side) const
+Sector *Level::SafeLookupSector(size_t num, size_t num_side, size_t limit) const
 {
   if (num >= limit)
   {
