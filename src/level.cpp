@@ -694,7 +694,40 @@ static BspFormat CheckFormatBSP(const BuildInfo &ctx, Level &level)
     Levelype = BspFormat::DeePBSPV4;
   }
 
-  return level.bsp_format = Levelype;
+  return Levelype;
+}
+
+GlBspFormat CheckFormatGLBSP(const BuildInfo &ctx, const Level &level, const BspFormat bsp_format)
+{
+  // GLBSP formats are only valid in some cases
+  GlBspFormat GlBspLevelType = ctx.glbsp_format;
+
+  if (level.map_format == MapFormat::Doom64  // Doom64 already has LEAFS
+      || level.map_format == MapFormat::UDMF // UDMF does not use loose lumps
+      || bsp_format >= BspFormat::XNOD)      // Only makes sense in legacy formats
+  {
+    GlBspLevelType = GlBspFormat::None;
+  }
+
+  if (GlBspLevelType >= GlBspFormat::V1 && GlBspLevelType <= GlBspFormat::V2
+      && (level.vertices.size() > LIMIT_VERT     //
+          || level.nodes.size() > LIMIT_NODE     //
+          || level.subsecs.size() > LIMIT_SUBSEC //
+          || level.segs.size() > LIMIT_SEG))     //
+  {
+    PrintLine(Log::NORMAL, "[{}] GLBSP overflow. Forcing GLBSP V5 node format.", __func__);
+    GlBspLevelType = GlBspFormat::V5;
+  }
+
+  if (GlBspLevelType >= GlBspFormat::V3 && GlBspLevelType <= GlBspFormat::V4
+      && (level.nodes.size() > LIMIT_NODE          //
+          || level.subsecs.size() > LIMIT_SUBSEC)) //
+  {
+    PrintLine(Log::NORMAL, "[{}] GLBSP overflow. Forcing GLBSP V5 node format.", __func__);
+    GlBspLevelType = GlBspFormat::V5;
+  }
+
+  return GlBspLevelType;
 }
 
 /* ----- whole-level routines --------------------------- */
@@ -939,6 +972,17 @@ static BuildResult SaveLevelBinary(WadIO &io, Level &level)
   // On BSP overflow, bump to DeePBSPV4 from DoomBSP
   const BspFormat bsp_format = CheckFormatBSP(config, level);
 
+  // Check if needed
+  const GlBspFormat glbsp_format = CheckFormatGLBSP(config, level, bsp_format);
+
+  // Pre-emptively extract if needed
+  ExtractedGlBspLumps glbsp = {};
+
+  if (glbsp_format != GlBspFormat::None)
+  {
+    GetTree_GLBSP(level, glbsp, glbsp_format);
+  }
+
   // Copy marker wholesale
   io.CopyLump(level.lumps.label);
 
@@ -972,6 +1016,12 @@ static BuildResult SaveLevelBinary(WadIO &io, Level &level)
     io.CopyLump(level.lumps.lights);
     io.CopyLump(level.lumps.macros);
     io.CopyLump(level.lumps.scripts);
+  }
+
+  // Write out, if needed
+  if (glbsp_format != GlBspFormat::None)
+  {
+    PutTree_GLBSP(io, level, glbsp, glbsp_format);
   }
 
   return level.overflows ? BuildResult::Overflow : BuildResult::Ok;
@@ -1014,7 +1064,7 @@ static BuildResult SaveLevelTextMap(WadIO &io, Level &level)
   }
 
   // Finish
-  io.CreateEmptyLump("ENDMAP");
+  io.CreateEmptyLump(UL_ENDMAP);
 
   return BuildResult::Ok;
 }

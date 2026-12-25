@@ -69,6 +69,10 @@ struct Vertex
   // vertices has occurred.
   size_t index;
 
+  // glbsp trees use a separate index pool, marked by a high bit
+  // only valid for (is_new == true), otherwise -1
+  size_t index_glbsp = NO_INDEX;
+
   // vertex is newly created (from a seg split)
   bool is_new;
 
