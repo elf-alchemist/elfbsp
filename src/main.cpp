@@ -520,9 +520,18 @@ static int32_t ParseLongArgument(std::string name, const int32_t argc, const cha
       throw RuntimeException("illegal value for '--assumed-map-format' option");
     }
 
-    if (val == 2) config.assumed_map_format = MapFormat::PSX_FinalDoom;
-    else if (val == 1) config.assumed_map_format = MapFormat::PSX_Doom;
-    else if (val == 0) config.assumed_map_format = MapFormat::Doom;
+    if (val == 2)
+    {
+      config.assumed_map_format = MapFormat::PSX_FinalDoom;
+    }
+    else if (val == 1)
+    {
+      config.assumed_map_format = MapFormat::PSX_Doom;
+    }
+    else
+    {
+      config.assumed_map_format = MapFormat::Doom;
+    }
 
     used = 1;
   }
@@ -751,7 +760,7 @@ int32_t main(const int32_t argc, const char *argv[])
 
     if (total_empty_maps > 0)
     {
-      PrintLine(Log::NORMAL, "EMPTY maps skpped: {}",total_empty_maps);
+      PrintLine(Log::NORMAL, "EMPTY maps skpped: {}", total_empty_maps);
     }
 
     if (total_failed_files > 0)
