@@ -249,6 +249,8 @@ void PutNodes_DoomBSP(WadIO &io, const Level &level)
 
 void PutLeafs_DoomBSP(WadIO &io, const Level &level)
 {
+  io.CreateEmptyLump("LEAFS");
+
   for (const auto &l : level.leafs)
   {
     const auto le_l = GetLittleEndian(IndexToShort(l));
@@ -385,6 +387,8 @@ void PutNodes_DeePBSPV4(WadIO &io, const Level &level)
 
 void PutLeafs_DeePBSPV4(WadIO &io, const Level &level)
 {
+  io.CreateEmptyLump("LEAFS");
+
   for (const auto &l : level.leafs)
   {
     const auto le_l = GetLittleEndian(IndexToUInt(l));
