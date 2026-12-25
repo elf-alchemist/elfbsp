@@ -996,7 +996,7 @@ WRITER(PutVertices_GLBSP)
   PREFIX(V4, MapVertexFractional, "gNd4");
   PREFIX(V5, MapVertexFractional, "gNd5");
 
-  io.StartWritingLump(GL_VERT);
+  io.CreateEmptyLump(GL_VERT);
 
   if (!std::string_view(magic).empty())
   {
@@ -1018,7 +1018,7 @@ WRITER(PutNodes_GLBSP)
   BARE(V4, MapNodeDeePBSPV4);
   BARE(V5, MapNodeDeePBSPV4);
 
-  io.StartWritingLump(GL_NODES);
+  io.CreateEmptyLump(GL_NODES);
 
   if (!std::string_view(magic).empty())
   {
@@ -1040,7 +1040,7 @@ WRITER(PutSubsectors_GLBSP)
   BARE(V4, MapSubsectorDeePBSPV4);
   BARE(V5, MapSubsectorGlv3);
 
-  io.StartWritingLump(GL_SSECT);
+  io.CreateEmptyLump(GL_SSECT);
 
   if (!std::string_view(magic).empty())
   {
@@ -1062,7 +1062,7 @@ WRITER(PutSegs_GLBSP)
   BARE(V4, MapSegmentGlv4);
   BARE(V5, MapSegmentGlv3);
 
-  io.StartWritingLump(GL_SEGS);
+  io.CreateEmptyLump(GL_SEGS);
 
   if (!std::string_view(magic).empty())
   {
@@ -1086,13 +1086,13 @@ static uint32_t CalcChecksum_GLBSP(WadIO &io, Level &level)
 {
   uint32_t crc = 1;
 
-  auto vertexes = io.ReadLevelLump<byte>(level.lumps.label, "VERTEXES");
+  auto vertexes = io.ReadLump<byte>(level.lumps.vertexes);
   if (!vertexes.empty())
   {
     crc = zng_adler32_z(crc, vertexes.data(), vertexes.size());
   }
 
-  auto linedefs = io.ReadLevelLump<byte>(level.lumps.label, "LINEDEFS");
+  auto linedefs = io.ReadLump<byte>(level.lumps.linedefs);
   if (!linedefs.empty())
   {
     crc = zng_adler32_z(crc, linedefs.data(), linedefs.size());
@@ -1164,7 +1164,7 @@ static void WriteMarker_GLBSP(WadIO &io, Level &level)
   // the phrase "i have seen happier men at the gallows" comes to mind when thinking about how sad and miserable it is to program in C++-heavy C++
   const auto gl_name = io.GlBspHeaderName(level.lumps.label);
 
-  io.StartWritingLump(gl_name);
+  io.CreateEmptyLump(gl_name);
   marker += std::format("LEVEL={}\n", name);
   marker += std::format("BUILDER={}\n", PROJECT_STRING);
   marker += std::format("CHECKSUM=0x{:08x}\n", crc);
