@@ -56,8 +56,17 @@ Several map names and/or ranges can be given, using commas to separate them, suc
 
 NOTE: spaces cannot be used to separate map names.
 
+#### `--assume-map-format`
+Forces the map format detector to choose one of the ambiguious Doom map formats.
+This is the ultimate "I know what I'm doing" button.
+The auto-detector is good enough to work by itself, but with this it is trusting your judgement.
+Supported values as follows:
+* 0 -> Doom
+* 1 -> PSX Doom
+* 2 -> PSX Final Doom
+
 #### `--no-effects`
-Prevents the application of built time [special effects](./special_effects.md), causing them to be ignored.
+Prevents the application of build time [special effects](./special_effects.md), causing them to be ignored.
 
 #### `-o --output  FILE`
 This option is provided *only* for compatibility with existing node builders.

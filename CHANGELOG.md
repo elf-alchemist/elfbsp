@@ -1,9 +1,19 @@
 Changes since ELFBSP 1.3.1
 ==========================
 
+New features:
+* Added support for both 'PSX Doom' and 'PSX Final Doom' map formats using LEAFS lump output
+  * Added smart auto-detection to try and distinguish between both formats in ambiguious cases
+  * Added `--assume-map-format` CLI arg, to force auto-detection into one format or another
+
 Bugfixes:
+* Fixed out-of-order LEAFS lump output writing
+* Fixed BLOCKMAP builder excluding the zeroth linedef from collision detection
+* Fixed BLOCKMAP builder excluding self-referencing lines from collision detection
 * Fixed all exceptions being uncaught and resulting in crashes
 * Fixed UDMF namespace awareness for polyobjects always selecting Hexen editor numbers
+* Fixed UDMF builder only copying a list of known lumps, now copies every lump unconditionally
+* Fixed UDMF reader not being aware of sectors in unfathomably large maps (>65k)
 * Fixed issues with Doom 64 map format
   * Fixed incorrect endianness of seg counts in Doom 64 LEAFS lumps on big-endian systems
   * Fixed reading from the LINEDEFS lump when loading things
@@ -19,6 +29,7 @@ Build system:
 * Non-static builds will use the system zlib-ng if found
 * Fixed CMake build type settings not being applied when using multi-config generators
 * Fixed ENABLE_LTO having no effect
+* [Linux] Removed both Metainfo and Desktop files
 
 Meta:
 * [Linux/Windows] Releases for 64-bit ARM are now available
