@@ -455,7 +455,6 @@ struct Level
   MapFormat map_format = MapFormat::Invalid;
   size_t num_old_vert = 0;
   size_t num_new_vert = 0;
-  size_t num_real_lines = 0;
   bool overflows = false;
 
   PolyObject po;
@@ -593,6 +592,9 @@ enum class BuildResult
 {
   // everything went peachy keen
   Ok = 0,
+
+  // when loading map, one or two pieces of geometry were empty
+  Empty,
 
   // when saving the map, one or more lumps overflowed
   Overflow,
