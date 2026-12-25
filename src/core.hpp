@@ -56,7 +56,7 @@ constexpr auto WINDOWS = true;
 constexpr auto MACOS = false;
 constexpr auto LINUX = false;
 
-#elif defined(__APPLE__)
+#elif defined(__APPLE__) || defined(__MACH__) || defined(__OSX__)  || defined(__MACOSX__)
 
 constexpr auto WINDOWS = false;
 constexpr auto MACOS = true;
@@ -385,6 +385,15 @@ inline void CStringToLower(char *str)
 // is found.
 
 inline void CopyLumpCString(char *dest, const char *src)
+{
+  for (size_t index = 0; index < 8; index++)
+  {
+    dest[index] = src[index];
+    if (src[index] == '\0') break;
+  }
+}
+
+inline void CopyLumpStringView(char *dest, std::string_view src)
 {
   for (size_t index = 0; index < 8; index++)
   {

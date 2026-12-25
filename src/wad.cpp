@@ -315,7 +315,7 @@ void WadIO::SafeWrite(const void *buffer, size_t size)
 void WadIO::CreateEmptyLump(std::string_view name)
 {
   WadLump lump;
-  CopyLumpCString(lump.name, name.data());
+  CopyLumpStringView(lump.name, name);
   lump.pos = GetLittleEndian(static_cast<int32_t>(this->write_file.tellp()));
   lump.size = 0;
   this->write_directory.push_back(lump);
@@ -324,7 +324,7 @@ void WadIO::CreateEmptyLump(std::string_view name)
 void WadIO::WriteLump(std::string_view name, const void *data, size_t size)
 {
   WadLump lump;
-  CopyLumpCString(lump.name, name.data());
+  CopyLumpStringView(lump.name, name);
   lump.pos = GetLittleEndian(static_cast<int32_t>(this->write_file.tellp()));
   lump.size = IndexToInt(size);
   this->write_directory.push_back(lump);
