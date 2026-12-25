@@ -409,7 +409,7 @@ static void GetSectors_PSXDoom(WadIO &io, Level &level)
 
 static void GetSectors_PSXFinalDoom(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLump<MapSectorPSXDoom>(level.lumps.sectors);
+  const auto lump = io.ReadLump<MapSectorPSXFinalDoom>(level.lumps.sectors);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
