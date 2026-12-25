@@ -56,9 +56,9 @@ Vertex &Level::SafeLookupVertex(size_t num, size_t num_line) const
   return *vertices[num];
 }
 
-Sector *Level::SafeLookupSector(size_t num, size_t num_side) const
+Sector *Level::SafeLookupSector(size_t num, size_t num_side, size_t limit) const
 {
-  if (num >= NO_INDEX_INT16)
+  if (num >= limit)
   {
     return nullptr;
   }

@@ -236,7 +236,7 @@ static void GetSidedefs_Doom(WadIO &io, Level &level)
 
     s.offset_x = GetLittleEndian(raw.x_offset);
     s.offset_y = GetLittleEndian(raw.y_offset);
-    s.sector = level.SafeLookupSector(GetLittleEndian(raw.sector), s.index);
+    s.sector = level.SafeLookupSector(GetLittleEndian(raw.sector), s.index, NO_INDEX_INT16);
 
     memcpy(s.tex_upper, raw.upper_tex, 8);
     memcpy(s.tex_lower, raw.lower_tex, 8);
@@ -429,7 +429,7 @@ static void GetSidedefs_Doom64(WadIO &io, Level &level)
     s.offset_x = GetLittleEndian(raw.x_offset);
     s.offset_y = GetLittleEndian(raw.y_offset);
     // We don't care about texture indexes here
-    s.sector = level.SafeLookupSector(GetLittleEndian(raw.sector), s.index);
+    s.sector = level.SafeLookupSector(GetLittleEndian(raw.sector), s.index, NO_INDEX_INT16);
   }
 }
 
@@ -549,7 +549,7 @@ static void GetSidedefs_UDMF(Level &level)
     memcpy(s.tex_upper, u_sidedef.texturetop, 8);
     memcpy(s.tex_lower, u_sidedef.texturebottom, 8);
     memcpy(s.tex_middle, u_sidedef.texturemiddle, 8);
-    s.sector = level.SafeLookupSector(u_sidedef.sector_id, s.index);
+    s.sector = level.SafeLookupSector(u_sidedef.sector_id, s.index, NO_INDEX_INT32);
 
     CStringToUpper(s.tex_upper);
     CStringToUpper(s.tex_lower);
