@@ -149,7 +149,7 @@ static void ValidateLinedef(Linedef &line)
 
 static void GetVertices_Integral(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLevelLump<MapVertexIntegral>(level.lumps.label, "VERTEXES");
+  const auto lump = io.ReadLump<MapVertexIntegral>(level.lumps.vertexes);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -168,7 +168,7 @@ static void GetVertices_Integral(WadIO &io, Level &level)
 
 static void GetVertices_Fractional(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLevelLump<MapVertexFractional>(level.lumps.label, "VERTEXES");
+  const auto lump = io.ReadLump<MapVertexFractional>(level.lumps.vertexes);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -188,7 +188,7 @@ static void GetVertices_Fractional(WadIO &io, Level &level)
 
 static void GetSectors_Doom(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLevelLump<MapSectorDoom>(level.lumps.label, "SECTORS");
+  const auto lump = io.ReadLump<MapSectorDoom>(level.lumps.sectors);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -204,7 +204,7 @@ static void GetSectors_Doom(WadIO &io, Level &level)
 
 static void GetThings_Doom(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLevelLump<MapThingDoom>(level.lumps.label, "THINGS");
+  const auto lump = io.ReadLump<MapThingDoom>(level.lumps.things);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -223,7 +223,7 @@ static void GetThings_Doom(WadIO &io, Level &level)
 
 static void GetSidedefs_Doom(WadIO &io, Level &level)
 {
-  auto lump = io.ReadLevelLump<MapSidedefDoom>(level.lumps.label, "SIDEDEFS");
+  auto lump = io.ReadLump<MapSidedefDoom>(level.lumps.sidedefs);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -249,7 +249,7 @@ static void GetSidedefs_Doom(WadIO &io, Level &level)
 
 static void GetLinedefs_Doom(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLevelLump<MapLinedefDoom>(level.lumps.label, "LINEDEFS");
+  const auto lump = io.ReadLump<MapLinedefDoom>(level.lumps.linedefs);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -332,7 +332,7 @@ static void GetLinedefs_Doom(WadIO &io, Level &level)
 
 static void GetThings_Hexen(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLevelLump<MapThingHexen>(level.lumps.label, "THINGS");
+  const auto lump = io.ReadLump<MapThingHexen>(level.lumps.things);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -351,7 +351,7 @@ static void GetThings_Hexen(WadIO &io, Level &level)
 
 static void GetLinedefs_Hexen(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLevelLump<MapLinedefHexen>(level.lumps.label, "LINEDEFS");
+  const auto lump = io.ReadLump<MapLinedefHexen>(level.lumps.linedefs);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -391,9 +391,29 @@ static void GetLinedefs_Hexen(WadIO &io, Level &level)
   }
 }
 
+static void GetSidedefs_PSXFinalDoom(WadIO &io, Level &level)
+{
+  const auto lump = io.ReadLump<MapSidedefPSXFinalDoom>(level.lumps.sidedefs);
+
+  if (HAS_BIT(config.debug, DEBUG_LOAD))
+  {
+    PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
+  }
+
+  for (const auto &raw : lump)
+  {
+    auto &s = level.NewSidedef();
+
+    s.offset_x = GetLittleEndian(raw.x_offset);
+    s.offset_y = GetLittleEndian(raw.y_offset);
+    // We don't care about texture indexes here
+    s.sector = level.SafeLookupSector(GetLittleEndian(raw.sector), s.index, NO_INDEX_INT16);
+  }
+}
+
 static void GetSectors_Doom64(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLevelLump<MapSectorDoom64>(level.lumps.label, "SECTORS");
+  const auto lump = io.ReadLump<MapSectorDoom64>(level.lumps.sectors);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -413,29 +433,9 @@ static void GetSectors_Doom64(WadIO &io, Level &level)
   }
 }
 
-static void GetSidedefs_Doom64(WadIO &io, Level &level)
-{
-  const auto lump = io.ReadLevelLump<MapSidedefDoom64>(level.lumps.label, "SIDEDEFS");
-
-  if (HAS_BIT(config.debug, DEBUG_LOAD))
-  {
-    PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
-  }
-
-  for (const auto &raw : lump)
-  {
-    auto &s = level.NewSidedef();
-
-    s.offset_x = GetLittleEndian(raw.x_offset);
-    s.offset_y = GetLittleEndian(raw.y_offset);
-    // We don't care about texture indexes here
-    s.sector = level.SafeLookupSector(GetLittleEndian(raw.sector), s.index, NO_INDEX_INT16);
-  }
-}
-
 static void GetLinedefs_Doom64(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLevelLump<MapLinedefDoom64>(level.lumps.label, "LINEDEFS");
+  const auto lump = io.ReadLump<MapLinedefDoom64>(level.lumps.linedefs);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -480,7 +480,7 @@ static void GetLinedefs_Doom64(WadIO &io, Level &level)
 
 static void GetThings_Doom64(WadIO &io, Level &level)
 {
-  const auto lump = io.ReadLevelLump<MapThingDoom64>(level.lumps.label, "THINGS");
+  const auto lump = io.ReadLump<MapThingDoom64>(level.lumps.things);
 
   if (HAS_BIT(config.debug, DEBUG_LOAD))
   {
@@ -643,11 +643,11 @@ static BspFormat CheckFormatBSP(const BuildInfo &ctx, Level &level)
 {
   BspFormat Levelype = ctx.bsp_format;
 
-  if (level.map_format == MapFormat::Doom64)
+  if (level.NeedsLeafs())
   {
-    // Clamp Doom64 maps to only vanilla and DeePBSPV4 formats.
+    // Clamp the HW console maps to only vanilla and DeePBSPV4 formats.
     // With support for fractional coordinates, it doesn't
-    // make sense for it to need to support XNOD, etc.
+    // make sense for it to support XNOD, etc.
     Levelype = BspFormat::DoomBSP;
   }
 
@@ -698,7 +698,7 @@ static bool LoadLevel(WadIO &io, Level &level)
   case MapFormat::Doom64:
     GetVertices_Fractional(io, level);
     GetSectors_Doom64(io, level);
-    GetSidedefs_Doom64(io, level);
+    GetSidedefs_PSXFinalDoom(io, level);
     GetLinedefs_Doom64(io, level);
     GetThings_Doom64(io, level);
     PruneVerticesAtEnd(level);
@@ -712,7 +712,7 @@ static bool LoadLevel(WadIO &io, Level &level)
     GetThings_UDMF(level);
     break;
   case MapFormat::Invalid:
-    throw RuntimeException("[{}] Unknown level format on level {}", __func__, LEV);
+    throw RuntimeException("[{}] Unknown map format on level {} check your WAD", __func__, LEV);
     break;
   }
 
@@ -778,6 +778,11 @@ static void SaveEmptyLevel(WadIO &io, const Level &level)
     io.CreateEmptyLump("REJECT");
     io.CreateEmptyLump("BLOCKMAP");
 
+    if (level.NeedsLeafs())
+    {
+      io.CreateEmptyLump("LEAFS");
+    }
+
     if (level.map_format == MapFormat::Hexen)
     {
       io.CopyLump(level.lumps.behavior);
@@ -785,7 +790,6 @@ static void SaveEmptyLevel(WadIO &io, const Level &level)
     }
     else if (level.map_format == MapFormat::Doom64)
     {
-      io.CopyLump(level.lumps.leafs);
       io.CopyLump(level.lumps.lights);
       io.CopyLump(level.lumps.macros);
       io.CopyLump(level.lumps.scripts);
@@ -800,15 +804,15 @@ static void HandleBinaryMapBSP(WadIO &io, Level &level, BspFormat bsp_format)
   // Option to skip
   if (level.skip_bsp)
   {
-    io.LevelCopyLump(level.lumps.label, "VERTEXES");
-    io.LevelCopyLump(level.lumps.label, "SEGS");
-    io.LevelCopyLump(level.lumps.label, "SSECTORS");
-    io.LevelCopyLump(level.lumps.label, "NODES");
+    io.CopyLump(level.lumps.vertexes);
+    io.CopyLump(level.lumps.segs);
+    io.CopyLump(level.lumps.ssectors);
+    io.CopyLump(level.lumps.nodes);
     return;
   }
 
-  // Use fractional VERTEXES lump in some map formats
-  const bool do_fractional = level.map_format == MapFormat::Doom64;
+  // Use fractional VERTEXES lump in the HW console maps
+  const bool do_fractional = level.NeedsLeafs();
 
   // Only include BSP-generated vertices in non-ZDBSP lump format
   const bool do_new_vert = bsp_format == BspFormat::DoomBSP || bsp_format == BspFormat::DeePBSPV4;
@@ -842,7 +846,7 @@ static void HandleBinaryMapBSP(WadIO &io, Level &level, BspFormat bsp_format)
   else if (bsp_format == BspFormat::XNOD)
   {
     // ZDBSP formats do not write to VERTEXES
-    PutVertices(io, level, do_fractional, do_new_vert);
+    PutVertices(io, level, false, do_new_vert);
     io.CreateEmptyLump("SEGS");
     io.CreateEmptyLump("SSECTORS");
     PutTree_ZDBSP(io, level, "NODES", bsp_format, zdbsp_compress);
@@ -850,7 +854,7 @@ static void HandleBinaryMapBSP(WadIO &io, Level &level, BspFormat bsp_format)
   else if (bsp_format >= BspFormat::XGLN && bsp_format <= BspFormat::XGL3)
   {
     // ZDBSP formats do not write to VERTEXES
-    PutVertices(io, level, do_fractional, do_new_vert);
+    PutVertices(io, level, false, do_new_vert);
     io.CreateEmptyLump("SEGS");
     PutTree_ZDBSP(io, level, "SSECTORS", bsp_format, zdbsp_compress);
     io.CreateEmptyLump("NODES");
@@ -859,13 +863,10 @@ static void HandleBinaryMapBSP(WadIO &io, Level &level, BspFormat bsp_format)
 
 static void HandleBinaryMapLeafs(WadIO &io, const Level &level, BspFormat bsp_format)
 {
-  // Part of Doom 64
-  if (level.map_format != MapFormat::Doom64) return;
-
   // Option to skip
   if (level.skip_bsp)
   {
-    io.LevelCopyLump(level.lumps.label, "LEAFS");
+    io.CopyLump(level.lumps.leafs);
     return;
   }
 
@@ -891,36 +892,38 @@ static BuildResult SaveLevelBinary(WadIO &io, Level &level)
   const BspFormat bsp_format = CheckFormatBSP(config, level);
 
   // Copy marker wholesale
-  const size_t lump = level.lumps.label;
-  io.CopyLump(lump);
+  io.CopyLump(level.lumps.label);
 
   // Correct order is paramount
-  io.LevelCopyLump(lump, "THINGS");
-  io.LevelCopyLump(lump, "LINEDEFS");
-  io.LevelCopyLump(lump, "SIDEDEFS");
+  io.CopyLump(level.lumps.things);
+  io.CopyLump(level.lumps.linedefs);
+  io.CopyLump(level.lumps.sidedefs);
 
   HandleBinaryMapBSP(io, level, bsp_format);
 
   // Why is SECTORS right here? T_T
-  io.LevelCopyLump(lump, "SECTORS");
+  io.CopyLump(level.lumps.sectors);
 
   // Bruh
   PutReject(io, level);
   PutBlockmap(io, level);
 
-  HandleBinaryMapLeafs(io, level, bsp_format);
+  if (level.NeedsLeafs())
+  {
+    HandleBinaryMapLeafs(io, level, bsp_format);
+  }
 
   // Level scripts and stuff
   if (level.map_format == MapFormat::Hexen)
   {
-    io.LevelCopyLump(lump, "BEHAVIOR");
-    io.LevelCopyLump(lump, "SCRIPTS");
+    io.CopyLump(level.lumps.behavior);
+    io.CopyLump(level.lumps.scripts);
   }
   else if (level.map_format == MapFormat::Doom64)
   {
-    io.LevelCopyLump(lump, "LIGHTS");
-    io.LevelCopyLump(lump, "MACROS");
-    io.LevelCopyLump(lump, "SCRIPTS");
+    io.CopyLump(level.lumps.lights);
+    io.CopyLump(level.lumps.macros);
+    io.CopyLump(level.lumps.scripts);
   }
 
   return level.overflows ? BuildResult::Overflow : BuildResult::Ok;
@@ -931,11 +934,10 @@ static BuildResult SaveLevelTextMap(WadIO &io, Level &level)
   const auto mark = Benchmarker(__func__);
 
   // Copy marker wholesale
-  const size_t lump = level.lumps.label;
-  io.CopyLump(lump);
+  io.CopyLump(level.lumps.label);
 
   // duh.
-  io.LevelCopyLump(lump, "TEXTMAP");
+  io.CopyLump(level.lumps.textmap);
 
   if (!level.skip_bsp)
   {
@@ -944,18 +946,24 @@ static BuildResult SaveLevelTextMap(WadIO &io, Level &level)
   }
   else
   {
-    io.LevelCopyLump(lump, "ZNODES");
+    io.CopyLump(level.lumps.znodes);
   }
 
   PutReject(io, level);
   PutBlockmap(io, level);
 
   // Copy everything else we don't touch
-  io.LevelCopyLump(lump, "BEHAVIOR");
-  io.LevelCopyLump(lump, "MACROS");
-  io.LevelCopyLump(lump, "SCRIPTS");
-  io.LevelCopyLump(lump, "DIALOGUE");
-  io.LevelCopyLump(lump, "LIGHTMAP");
+  size_t l = level.lumps.textmap + 1;
+
+  while (l < io.NumLumps() && io.LumpName(l) != "ENDMAP")
+  {
+    const auto str = io.LumpName(l);
+    if (str != "ZNODES" && str != "BLOCKMAP" && str != "REJECT")
+    {
+      io.CopyLump(l);
+    }
+    l++;
+  }
 
   // Finish
   io.CreateEmptyLump("ENDMAP");
@@ -971,23 +979,19 @@ static void SkipBuild(const WadIO &io, Level &level)
 {
   const auto l = level.lumps;
 
-  const bool has_rej = l.reject != NO_INDEX;
-  const bool has_bmap = l.blockmap != NO_INDEX;
-  const bool has_bsp = (l.znodes != NO_INDEX) || (l.nodes != NO_INDEX && l.ssectors != NO_INDEX && l.segs != NO_INDEX);
-
-  if (config.skip_bsp && has_bsp)
+  if (config.skip_bsp && (l.HasBSP() || l.HasZNodes()))
   {
     level.skip_bsp = true;
     PrintLine(Log::NORMAL, "[{}] Skip building BSP lump for {}.", __func__, io.LumpName(l.label));
   }
 
-  if (config.skip_bmap && has_bmap)
+  if (config.skip_bmap && l.HasBlockmap())
   {
     level.skip_bmap = true;
     PrintLine(Log::NORMAL, "[{}] Skip building BLOCKMAP lump for {}.", __func__, io.LumpName(l.label));
   }
 
-  if (config.skip_rej && has_rej)
+  if (config.skip_rej && l.HasReject())
   {
     level.skip_rej = true;
     PrintLine(Log::NORMAL, "[{}] Skip building REJECT lump for {}.", __func__, io.LumpName(l.label));
@@ -1056,7 +1060,7 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
   {
     ClockwiseBspTree(level);
 
-    if (level.map_format == MapFormat::Doom64)
+    if (level.NeedsLeafs())
     {
       PrepareLeafs(level);
     }
@@ -1074,7 +1078,7 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
   case MapFormat::UDMF:
     ret = SaveLevelTextMap(io, level);
     break;
-  default:
+  case MapFormat::Invalid:
     break;
   }
 

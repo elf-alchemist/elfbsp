@@ -1681,12 +1681,12 @@ void PutReject(WadIO &io, Level &level)
 {
   if (level.skip_rej)
   {
-    io.LevelCopyLump(level.lumps.label, "REJECT");
+    io.CopyLump(level.lumps.reject);
     return;
   }
 
   const auto mark = Benchmarker(__func__);
-  io.StartWritingLump("REJECT");
+  io.CreateEmptyLump("REJECT");
 
   // just leave an empty reject lump
   if (level.sectors.empty())

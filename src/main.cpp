@@ -136,8 +136,7 @@ static void VisitFile(std::string_view filename)
     {
       if (wad.IsLevel(current) && CheckMapInMapList(wad.LumpName(current)))
       {
-        Level level;
-        level.SetLumps(wad, current);
+        auto level = Level(wad, current);
 
         levels_visited += 1;
         const auto result = BuildLevel(wad, level, in_file);
