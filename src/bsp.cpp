@@ -765,13 +765,13 @@ struct FixedString
     static_assert((B == (b)), #e " format is malformed"); \
   }
 
-#define BARE(e, t)                                                        \
+#define LUMP_A(e, t)                                                        \
   if constexpr (format == (GlBspFormat::e))                               \
   {                                                                       \
     static_assert(std::is_same_v<RawType, t>, #e " format is malformed"); \
   }
 
-#define PREFIX(e, t, h)                                                                                     \
+#define LUMP_B(e, t, h)                                                                                     \
   if constexpr (format == (GlBspFormat::e))                                                                 \
   {                                                                                                         \
     static_assert(std::is_same_v<RawType, t> && std::string_view(magic) == (h), #e " format is malformed"); \
@@ -990,11 +990,11 @@ READER_A(GetSegs2_GLBSP)
 
 WRITER(PutVertices_GLBSP)
 {
-  BARE(V1, MapVertexIntegral);
-  PREFIX(V2, MapVertexFractional, "gNd2");
-  PREFIX(V3, MapVertexFractional, "gNd2");
-  PREFIX(V4, MapVertexFractional, "gNd4");
-  PREFIX(V5, MapVertexFractional, "gNd5");
+  LUMP_A(V1, MapVertexIntegral);
+  LUMP_B(V2, MapVertexFractional, "gNd2");
+  LUMP_B(V3, MapVertexFractional, "gNd2");
+  LUMP_B(V4, MapVertexFractional, "gNd4");
+  LUMP_B(V5, MapVertexFractional, "gNd5");
 
   io.CreateEmptyLump(GL_VERT);
 
@@ -1012,11 +1012,11 @@ WRITER(PutVertices_GLBSP)
 
 WRITER(PutNodes_GLBSP)
 {
-  BARE(V1, MapNodeDoomBSP);
-  BARE(V2, MapNodeDoomBSP);
-  BARE(V3, MapNodeDoomBSP);
-  BARE(V4, MapNodeDeePBSPV4);
-  BARE(V5, MapNodeDeePBSPV4);
+  LUMP_A(V1, MapNodeDoomBSP);
+  LUMP_A(V2, MapNodeDoomBSP);
+  LUMP_A(V3, MapNodeDoomBSP);
+  LUMP_A(V4, MapNodeDeePBSPV4);
+  LUMP_A(V5, MapNodeDeePBSPV4);
 
   io.CreateEmptyLump(GL_NODES);
 
@@ -1034,11 +1034,11 @@ WRITER(PutNodes_GLBSP)
 
 WRITER(PutSubsectors_GLBSP)
 {
-  BARE(V1, MapSubsectorDoomBSP);
-  BARE(V2, MapSubsectorDoomBSP);
-  PREFIX(V3, MapSubsectorGlv3, "gNd3");
-  BARE(V4, MapSubsectorDeePBSPV4);
-  BARE(V5, MapSubsectorGlv3);
+  LUMP_A(V1, MapSubsectorDoomBSP);
+  LUMP_A(V2, MapSubsectorDoomBSP);
+  LUMP_B(V3, MapSubsectorGlv3, "gNd3");
+  LUMP_A(V4, MapSubsectorDeePBSPV4);
+  LUMP_A(V5, MapSubsectorGlv3);
 
   io.CreateEmptyLump(GL_SSECT);
 
@@ -1056,11 +1056,11 @@ WRITER(PutSubsectors_GLBSP)
 
 WRITER(PutSegs_GLBSP)
 {
-  BARE(V1, MapSegmentGlv1);
-  BARE(V2, MapSegmentGlv1);
-  PREFIX(V3, MapSegmentGlv3, "gNd3");
-  BARE(V4, MapSegmentGlv4);
-  BARE(V5, MapSegmentGlv3);
+  LUMP_A(V1, MapSegmentGlv1);
+  LUMP_A(V2, MapSegmentGlv1);
+  LUMP_B(V3, MapSegmentGlv3, "gNd3");
+  LUMP_A(V4, MapSegmentGlv4);
+  LUMP_A(V5, MapSegmentGlv3);
 
   io.CreateEmptyLump(GL_SEGS);
 
@@ -1077,8 +1077,8 @@ WRITER(PutSegs_GLBSP)
 }
 
 #undef VERT
-#undef BARE
-#undef PREFIX
+#undef LUMP_A
+#undef LUMP_B
 #undef READER
 #undef WRITER
 
