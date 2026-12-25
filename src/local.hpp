@@ -565,7 +565,9 @@ struct Level
   [[nodiscard]]
   bool NeedsLeafs() const
   {
-    return (this->map_format == MapFormat::Doom64);
+    return (this->map_format == MapFormat::PSX_Doom         //
+            || this->map_format == MapFormat::PSX_FinalDoom //
+            || this->map_format == MapFormat::Doom64);      //
   }
 
   [[nodiscard]] Vertex &SafeLookupVertex(size_t num, size_t num_line) const;

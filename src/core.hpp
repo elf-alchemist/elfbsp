@@ -432,6 +432,8 @@ enum class MapFormat
   Invalid = 0,
   Doom,
   Hexen,
+  PSX_Doom,
+  PSX_FinalDoom,
   Doom64,
   UDMF,
 };
@@ -558,6 +560,32 @@ struct MapThingHexen
 } PACKEDATTR;
 
 // [Elf] Console Doom definitions
+
+struct MapSectorPSXDoom
+{
+  int16_t floorh;
+  int16_t ceilh;
+  char floor_tex[8];
+  char ceil_tex[8];
+  uint8_t light;
+  uint8_t color;
+  uint16_t special;
+  uint16_t tag;
+  uint16_t flags;
+} PACKEDATTR;
+
+struct MapSectorPSXFinalDoom
+{
+  int16_t floorh;
+  int16_t ceilh;
+  uint16_t floor_tex;
+  uint16_t ceil_tex;
+  uint8_t light;
+  uint8_t color;
+  uint16_t special;
+  uint16_t tag;
+  uint16_t flags;
+} PACKEDATTR;
 
 struct MapSidedefPSXFinalDoom
 {
@@ -750,6 +778,9 @@ static_size(MapThingDoom, 10);
 static_size(MapLinedefHexen, 16);
 static_size(MapThingHexen, 20);
 
+static_size(MapSectorPSXDoom, 28);
+
+static_size(MapSectorPSXFinalDoom, 16);
 static_size(MapSidedefPSXFinalDoom, 12);
 
 static_size(MapThingDoom64, 12);
@@ -1080,6 +1111,7 @@ struct BuildInfo
   size_t total_warnings = 0;
   uint32_t debug = DEBUG_NONE;
 
+  MapFormat assumed_map_format = MapFormat::Invalid;
   BspFormat bsp_format = BspFormat::XNOD;
   BlockmapFormat bmap_format = BlockmapFormat::DoomBSP;
   bool fast = false;     // use a faster method to pick nodes

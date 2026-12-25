@@ -21,9 +21,101 @@
 //
 //------------------------------------------------------------------------------
 
+#include <algorithm>
+
+#include "core.hpp"
 #include "local.hpp"
 
-static MapFormat LevelFormat(const Level &level)
+static bool ValidateLumpASCII(const char *lumpname)
+{
+  for (size_t index = 0; index < 8; index++)
+  {
+    const char c = lumpname[index];
+
+    // Is it a control character? Or is it a DEL-or-beyond?
+    // Then it cannot be an actual ASCII lump string
+    if ((c > '\0' && c < ' ') || c >= 127 || c < '\0')
+    {
+      return false;
+    }
+
+    if (c == '\0') break;
+  }
+
+  return true;
+}
+
+static bool TryRead_Doom(WadIO &io, const Level &level)
+{
+  const auto sec = io.ReadLump<MapSectorDoom>(level.lumps.sectors);
+  const auto side = io.ReadLump<MapSidedefDoom>(level.lumps.sidedefs);
+
+  auto failure = false;
+
+  failure |= std::ranges::any_of(sec, [&](const auto &s)
+  {
+    return (s.ceilh < s.floorh                      //
+            or not ValidateLumpASCII(s.ceil_tex)    //
+            or not ValidateLumpASCII(s.floor_tex)); //
+  });
+
+  failure |= std::ranges::any_of(side, [&](const auto &s)
+  {
+    return (s.sector > sec.size() and s.sector < NO_INDEX_INT16) //
+           or not ValidateLumpASCII(s.upper_tex)                 //
+           or not ValidateLumpASCII(s.lower_tex)                 //
+           or not ValidateLumpASCII(s.mid_tex);                  //
+  });
+
+  return not failure;
+}
+
+static bool TryRead_PSXDoom(WadIO &io, const Level &level)
+{
+  const auto sec = io.ReadLump<MapSectorPSXDoom>(level.lumps.sectors);
+  const auto side = io.ReadLump<MapSidedefDoom>(level.lumps.sidedefs);
+
+  auto failure = false;
+
+  failure |= std::ranges::any_of(sec, [&](const auto &s)
+  {
+    return (s.ceilh < s.floorh                      //
+            or not ValidateLumpASCII(s.ceil_tex)    //
+            or not ValidateLumpASCII(s.floor_tex)); //
+  });
+
+  failure |= std::ranges::any_of(side, [&](const auto &s)
+  {
+    return (s.sector > sec.size() and s.sector < NO_INDEX_INT16) //
+           or not ValidateLumpASCII(s.upper_tex)                 //
+           or not ValidateLumpASCII(s.lower_tex)                 //
+           or not ValidateLumpASCII(s.mid_tex);                  //
+  });
+
+  return not failure;
+}
+
+static bool TryRead_PSXFinalDoom(WadIO &io, const Level &level)
+{
+  const auto sec = io.ReadLump<MapSectorPSXFinalDoom>(level.lumps.sectors);
+  const auto side = io.ReadLump<MapSidedefPSXFinalDoom>(level.lumps.sidedefs);
+
+  auto failure = false;
+
+  failure |= std::ranges::any_of(sec, [&](const auto &s)
+  {
+    return (s.ceilh < s.floorh); //
+  });
+
+  failure |= std::ranges::any_of(side, [&](const auto &s)
+  {
+    return (s.sector > sec.size() and s.sector < NO_INDEX_INT16); //
+  });
+
+  return not failure;
+}
+
+static MapFormat LevelFormat(WadIO &io, const Level &level)
 {
   const auto &ml = level.lumps;
 
@@ -42,13 +134,114 @@ static MapFormat LevelFormat(const Level &level)
     return MapFormat::Hexen;
   }
 
-  // If it has both compiled RGB lighting, AND, it is always Doom 64
+  // If it has both compiled RGB lighting, AND line special script sequence, it is always Doom 64
   if (ml.HasLights() && ml.HasMacros())
   {
     return MapFormat::Doom64;
   }
 
-  return MapFormat::Doom;
+  // Has the end user, or tool, provided a specific format as disambuigation?
+  // The "I know what I'm doing" button.
+  if (config.assumed_map_format != MapFormat::Invalid)
+  {
+    return config.assumed_map_format;
+  }
+
+  // At this point, we don't know what format it can be just from the lumps.
+  // There are two tricks, check the lumps for their divisibility and run a validator
+  // * Divisibility gets most of the cases, however, such a test will eventually hit edgecases where
+  //   lumps of a certain size can be divisible by different values, sooner or later.
+  // * If the math isn't on our side, lets run a tester to dry read the lumps and see if nothing's corrupted.
+  const auto Match = [&](size_t lump, size_t struct_size) -> bool { return 0 == (io.LumpLength(lump) % struct_size); };
+
+  const auto vertex_int = Match(ml.vertexes, sizeof(MapVertexIntegral));
+  const auto vertex_frac = Match(ml.vertexes, sizeof(MapVertexFractional));
+
+  const auto sidedef_d = Match(ml.sidedefs, sizeof(MapSidedefDoom));
+  const auto sidedef_psxfd = Match(ml.sidedefs, sizeof(MapSidedefPSXFinalDoom));
+
+  const auto sector_d = Match(ml.sectors, sizeof(MapSectorDoom));
+  const auto sector_psxd = Match(ml.sectors, sizeof(MapSectorPSXDoom));
+  const auto sector_psxfd = Match(ml.sectors, sizeof(MapSectorPSXFinalDoom));
+
+  // Case 1: Unambiguiously matches one set of the map formats.
+  const auto matches_doom = vertex_int and sidedef_d and sector_d and not ml.HasLeafs();
+  const auto matches_psxd = vertex_frac and sidedef_d and sector_psxd;
+  const auto matches_psxfd = vertex_frac and sidedef_psxfd and sector_psxfd;
+
+  if (matches_doom and not matches_psxd and not matches_psxfd)
+  {
+    return MapFormat::Doom;
+  }
+  else if (matches_psxd and not matches_doom and not matches_psxfd)
+  {
+    return MapFormat::PSX_Doom;
+  }
+  else if (matches_psxfd and not matches_doom and not matches_psxd)
+  {
+    return MapFormat::PSX_FinalDoom;
+  }
+
+  // Case 2: Vertices are a multiple of 4, but not 8, guaranteed to be vanilla Doom
+  if (vertex_int and not vertex_frac)
+  {
+    return MapFormat::Doom;
+  }
+
+  // Case 3: Sidedef matches PSXFD, but not vanilla Doom or PSXD
+  if (sidedef_psxfd and not sidedef_d)
+  {
+    return MapFormat::PSX_FinalDoom;
+  }
+
+  // Case 4: Matches a given sector, but not others
+  if (sector_d and not sector_psxd and not sector_psxfd) return MapFormat::Doom;
+  if (sector_psxd and not sector_d and not sector_psxfd) return MapFormat::PSX_Doom;
+  if (sector_psxfd and not sector_d and not sector_psxd) return MapFormat::PSX_FinalDoom;
+
+  // Case 5:
+  // When matching either:
+  //  1) Has LEAFS
+  //  2) Not matching Doom sectors
+  // Then guaranteed to _NOT_ be vanilla Doom. And then matching either:
+  //  1) PSXD _xor_ PSXFD sector
+  //  2) Doom sidedef but not PSXFD sidedef
+  if (ml.HasLeafs() or not sector_d)
+  {
+    if (sidedef_d and not sidedef_psxfd) return MapFormat::PSX_Doom;
+    if (sector_psxd and not sector_psxfd) return MapFormat::PSX_Doom;
+    if (sector_psxfd and not sector_psxd) return MapFormat::PSX_FinalDoom;
+  }
+
+  // Case 6: When matching Doom sidedefs, but not PSXFD
+  // Then guaranteed to be either Doom or PSXD
+  if (sidedef_d and not sidedef_psxfd)
+  {
+    if (sector_d and not sector_psxd) return MapFormat::Doom;
+    if (sector_psxd and not sector_d) return MapFormat::PSX_Doom;
+  }
+
+  // If nothing was proven mathematically, then dry-read
+  const auto mark = Benchmarker("FormatHeuristic");
+  PrintLine(Log::NORMAL, "[{}] Could not immediately identify map format from lumps. Running heuristic.", __func__);
+
+  if (matches_doom and TryRead_Doom(io, level))
+  {
+    return MapFormat::Doom;
+  }
+
+  if (matches_psxd and TryRead_PSXDoom(io, level))
+  {
+    return MapFormat::PSX_Doom;
+  }
+
+  if (matches_psxfd and TryRead_PSXFinalDoom(io, level))
+  {
+    return MapFormat::PSX_FinalDoom;
+  }
+
+  // All else fails, dont bother, but this should be basically impossible in practice
+  return MapFormat::Invalid;
 }
 
 Level::Level(WadIO &io, size_t i)
@@ -77,7 +270,7 @@ Level::Level(WadIO &io, size_t i)
   ml.macros = io.LevelLookupLump(i, "MACROS");
   ml.scripts = io.LevelLookupLump(i, "SCRIPTS");
 
-  this->map_format = LevelFormat(*this);
+  this->map_format = LevelFormat(io, *this);
 
   if (HAS_BIT(config.debug, DEBUG_WAD))
   {

@@ -391,6 +391,38 @@ static void GetLinedefs_Hexen(WadIO &io, Level &level)
   }
 }
 
+static void GetSectors_PSXDoom(WadIO &io, Level &level)
+{
+  const auto lump = io.ReadLump<MapSectorPSXDoom>(level.lumps.sectors);
+
+  if (HAS_BIT(config.debug, DEBUG_LOAD))
+  {
+    PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
+  }
+
+  for (const auto &_ : lump)
+  {
+    auto &s = level.NewSector();
+    s.effects = FX_Sector_None;
+  }
+}
+
+static void GetSectors_PSXFinalDoom(WadIO &io, Level &level)
+{
+  const auto lump = io.ReadLump<MapSectorPSXFinalDoom>(level.lumps.sectors);
+
+  if (HAS_BIT(config.debug, DEBUG_LOAD))
+  {
+    PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
+  }
+
+  for (const auto &_ : lump)
+  {
+    auto &s = level.NewSector();
+    s.effects = FX_Sector_None;
+  }
+}
+
 static void GetSidedefs_PSXFinalDoom(WadIO &io, Level &level)
 {
   const auto lump = io.ReadLump<MapSidedefPSXFinalDoom>(level.lumps.sidedefs);
@@ -693,6 +725,22 @@ static bool LoadLevel(WadIO &io, Level &level)
     GetSidedefs_Doom(io, level);
     GetLinedefs_Hexen(io, level);
     GetThings_Hexen(io, level);
+    PruneVerticesAtEnd(level);
+    break;
+  case MapFormat::PSX_Doom:
+    GetVertices_Fractional(io, level);
+    GetSectors_PSXDoom(io, level);
+    GetSidedefs_Doom(io, level);
+    GetLinedefs_Doom(io, level);
+    GetThings_Doom(io, level);
+    PruneVerticesAtEnd(level);
+    break;
+  case MapFormat::PSX_FinalDoom:
+    GetVertices_Fractional(io, level);
+    GetSectors_PSXFinalDoom(io, level);
+    GetSidedefs_PSXFinalDoom(io, level);
+    GetLinedefs_Doom(io, level);
+    GetThings_Doom(io, level);
     PruneVerticesAtEnd(level);
     break;
   case MapFormat::Doom64:
@@ -1071,6 +1119,8 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
   {
   case MapFormat::Doom:
   case MapFormat::Hexen:
+  case MapFormat::PSX_Doom:
+  case MapFormat::PSX_FinalDoom:
   case MapFormat::Doom64:
     ret = SaveLevelBinary(io, level);
     break;
