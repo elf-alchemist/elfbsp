@@ -778,6 +778,11 @@ static void SaveEmptyLevel(WadIO &io, const Level &level)
     io.CreateEmptyLump("REJECT");
     io.CreateEmptyLump("BLOCKMAP");
 
+    if (level.NeedsLeafs())
+    {
+      io.CreateEmptyLump("LEAFS");
+    }
+
     if (level.map_format == MapFormat::Hexen)
     {
       io.CopyLump(level.lumps.behavior);
@@ -785,7 +790,6 @@ static void SaveEmptyLevel(WadIO &io, const Level &level)
     }
     else if (level.map_format == MapFormat::Doom64)
     {
-      io.CopyLump(level.lumps.leafs);
       io.CopyLump(level.lumps.lights);
       io.CopyLump(level.lumps.macros);
       io.CopyLump(level.lumps.scripts);
@@ -1056,7 +1060,7 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
   {
     ClockwiseBspTree(level);
 
-    if (level.map_format == MapFormat::Doom64)
+    if (level.NeedsLeafs())
     {
       PrepareLeafs(level);
     }
