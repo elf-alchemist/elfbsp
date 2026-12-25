@@ -1845,3 +1845,44 @@ void RoundOffBspTree(Level &level)
     RenumberSegs(*sub, cur_seg_index);
   }
 }
+
+void PrepareLeafs(Level &level)
+{
+  size_t s_index = 0;
+
+  for (auto &subsec : level.subsecs)
+  {
+    const Segment *s = subsec->seg_list;
+    const auto seg_count = subsec->seg_count;
+    level.leafs.push_back(seg_count);
+
+    if (HAS_BIT(config.debug, DEBUG_BSP))
+    {
+      PrintLine(Log::DEBUG, "[{}] Subsector[{}] leaf references: {}", __func__, subsec->index, seg_count);
+    }
+
+    for (size_t _ = 0; _ < seg_count; _++)
+    {
+      const Vertex *v = s->start;
+      size_t v_index = v->index;
+      level.leafs.push_back(v_index);
+
+      if (s->linedef)
+      {
+        level.leafs.push_back(s_index);
+        s_index++;
+      }
+      else
+      {
+        level.leafs.push_back(NO_INDEX);
+      }
+
+      s = s->next;
+
+      if (HAS_BIT(config.debug, DEBUG_BSP))
+      {
+        PrintLine(Log::DEBUG, "[{}] Segment = {} Vertex = {}", __func__, s_index, v_index);
+      }
+    }
+  }
+}
