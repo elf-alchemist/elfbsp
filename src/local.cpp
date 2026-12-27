@@ -164,42 +164,35 @@ static MapFormat LevelFormat(WadIO &io, const Level &level)
   const auto sector_psxd = Match(ml.sectors, sizeof(MapSectorPSXDoom));
   const auto sector_psxfd = Match(ml.sectors, sizeof(MapSectorPSXFinalDoom));
 
-  // Case 1: Unambiguiously matches one set of the map formats.
-  const auto matches_doom = vertex_int and sidedef_d and sector_d and not ml.HasLeafs();
+  const auto matches_d = vertex_int and sidedef_d and sector_d and not ml.HasLeafs();
   const auto matches_psxd = vertex_frac and sidedef_d and sector_psxd;
   const auto matches_psxfd = vertex_frac and sidedef_psxfd and sector_psxfd;
 
-  if (matches_doom and not matches_psxd and not matches_psxfd)
-  {
-    return MapFormat::Doom;
-  }
-  else if (matches_psxd and not matches_doom and not matches_psxfd)
-  {
-    return MapFormat::PSX_Doom;
-  }
-  else if (matches_psxfd and not matches_doom and not matches_psxd)
-  {
-    return MapFormat::PSX_FinalDoom;
-  }
+  // Case 1: Unambiguously matches one set of the map formats.
+  if (matches_d and not matches_psxd and not matches_psxfd) return MapFormat::Doom;
+  if (matches_psxd and not matches_d and not matches_psxfd) return MapFormat::PSX_Doom;
+  if (matches_psxfd and not matches_d and not matches_psxd) return MapFormat::PSX_FinalDoom;
 
   // Case 2: Vertices are a multiple of 4, but not 8, guaranteed to be vanilla Doom
-  if (vertex_int and not vertex_frac)
-  {
-    return MapFormat::Doom;
-  }
+  if (vertex_int and not vertex_frac) return MapFormat::Doom;
 
   // Case 3: Sidedef matches PSXFD, but not vanilla Doom or PSXD
-  if (sidedef_psxfd and not sidedef_d)
-  {
-    return MapFormat::PSX_FinalDoom;
-  }
+  if (sidedef_psxfd and not sidedef_d) return MapFormat::PSX_FinalDoom;
 
   // Case 4: Matches a given sector, but not others
   if (sector_d and not sector_psxd and not sector_psxfd) return MapFormat::Doom;
   if (sector_psxd and not sector_d and not sector_psxfd) return MapFormat::PSX_Doom;
   if (sector_psxfd and not sector_d and not sector_psxd) return MapFormat::PSX_FinalDoom;
 
-  // Case 5:
+  // Case 5: When matching Doom sidedefs, but not PSXFD sidedefs
+  // Then guaranteed to be either Doom or PSXD, so test sectors
+  if (sidedef_d and not sidedef_psxfd)
+  {
+    if (sector_d and not sector_psxd) return MapFormat::Doom;
+    if (sector_psxd and not sector_d) return MapFormat::PSX_Doom;
+  }
+
+  // Case 6:
   // When matching either:
   //  1) Has LEAFS
   //  2) Not matching Doom sectors
@@ -213,19 +206,14 @@ static MapFormat LevelFormat(WadIO &io, const Level &level)
     if (sector_psxfd and not sector_psxd) return MapFormat::PSX_FinalDoom;
   }
 
-  // Case 6: When matching Doom sidedefs, but not PSXFD
-  // Then guaranteed to be either Doom or PSXD
-  if (sidedef_d and not sidedef_psxfd)
-  {
-    if (sector_d and not sector_psxd) return MapFormat::Doom;
-    if (sector_psxd and not sector_d) return MapFormat::PSX_Doom;
-  }
+  // Case 7: If already compiled with normal BSP but not LEAFS, then certainly Doom
+  if (matches_d && ml.HasBSP() and not ml.HasLeafs()) return MapFormat::Doom;
 
   // If nothing was proven mathematically, then dry-read
   const auto mark = Benchmarker("FormatHeuristic");
   PrintLine(Log::NORMAL, "[{}] Could not immediately identify map format from lumps. Running heuristic.", __func__);
 
-  if (matches_doom and TryRead_Doom(io, level))
+  if (matches_d and TryRead_Doom(io, level))
   {
     return MapFormat::Doom;
   }
@@ -241,7 +229,7 @@ static MapFormat LevelFormat(WadIO &io, const Level &level)
   }
 
   // All else fails, dont bother, but this should be basically impossible in practice
-  return MapFormat::Invalid;
+  throw RuntimeException("[{}] Could not auto-detect map format. Consider using the `--assumed-map-format` CLI argument.", __func__);
 }
 
 Level::Level(WadIO &io, size_t i)
