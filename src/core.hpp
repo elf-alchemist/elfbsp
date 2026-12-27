@@ -56,7 +56,7 @@ constexpr auto WINDOWS = true;
 constexpr auto MACOS = false;
 constexpr auto LINUX = false;
 
-#elif defined(__APPLE__) || defined(__MACH__) || defined(__OSX__)  || defined(__MACOSX__)
+#elif defined(__APPLE__) || defined(__MACH__) || defined(__OSX__) || defined(__MACOSX__)
 
 constexpr auto WINDOWS = false;
 constexpr auto MACOS = true;
@@ -132,6 +132,17 @@ constexpr void RaiseValue(T &var, T value)
   var = std::max(var, value);
 }
 
+// (C) 2026 Woof! team
+constexpr int32_t ShiftLeftInt32(int32_t x, int32_t shift)
+{
+  return static_cast<int32_t>(static_cast<uint32_t>(x) << shift);
+}
+
+constexpr int64_t ShiftLeftInt64(int64_t x, int32_t shift)
+{
+  return static_cast<int64_t>(static_cast<uint64_t>(x) << shift);
+}
+
 // sized types
 using byte = uint8_t;
 using fixed_t = int32_t;
@@ -144,7 +155,7 @@ constexpr long_angle_t LONG_ANGLE_45 = 0x20000000;
 constexpr long_angle_t LONG_ANGLE_1 = (LONG_ANGLE_45 / 45);
 
 constexpr uint32_t FRACBITS = 16;
-constexpr fixed_t FRACUNIT = (1 << FRACBITS);
+constexpr fixed_t FRACUNIT = ShiftLeftInt32(1, FRACBITS);
 constexpr double FRACFACTOR = FRACUNIT;
 
 constexpr size_t ZERO_INDEX = static_cast<size_t>(0);
@@ -185,7 +196,7 @@ constexpr bool HAS_NONE(const uint32_t x, const uint32_t y)
 // doom's 32bit 16.16 fixed point
 constexpr fixed_t IntToFixed(const int32_t x)
 {
-  return x << FRACBITS;
+  return ShiftLeftInt32(x, FRACBITS);
 }
 
 constexpr int32_t FixedToInt(const fixed_t x)
@@ -195,12 +206,12 @@ constexpr int32_t FixedToInt(const fixed_t x)
 
 constexpr fixed_t ShortToFixed(const int16_t x)
 {
-  return x << FRACBITS;
+  return ShiftLeftInt32(x, FRACBITS);
 }
 
 constexpr ufixed_t ShortToUFixed(const int16_t x)
 {
-  return static_cast<ufixed_t>(x << FRACBITS);
+  return static_cast<ufixed_t>(ShiftLeftInt32(x, FRACBITS));
 }
 
 constexpr int16_t FixedToShort(const fixed_t x)
