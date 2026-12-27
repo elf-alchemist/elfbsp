@@ -1699,10 +1699,11 @@ void PutReject(WadIO &io, Level &level)
   Reject_ProcessSectors(level);
   Reject_DebugGroups(level);
   io.AddToLump(level.reject_matrix.data(), level.reject_matrix.size());
-  Reject_Free(level);
 
   if (config.verbose)
   {
     PrintLine(Log::NORMAL, "[{}] Reject size: {}", __func__, level.reject_matrix.size());
   }
+
+  Reject_Free(level);
 }
