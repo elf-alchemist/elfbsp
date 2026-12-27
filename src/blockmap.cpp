@@ -255,7 +255,15 @@ void BlockMap::AddLine(const Linedef &L)
   const auto bx2 = static_cast<size_t>(std::max(x1, x2) - this->origin_x) / BlockMap_GridSize;
   const auto by2 = static_cast<size_t>(std::max(y1, y2) - this->origin_y) / BlockMap_GridSize;
 
-  // handle simple case #1: completely horizontal
+  // Case 1: Single block only
+  if (by1 == by2 && bx1 == bx2)
+  {
+    const auto blk_num = by1 * this->columns + bx1;
+    this->AddLineToBlock(blk_num, line_index);
+    return;
+  }
+
+  // Case 2: Fully horizontal
   if (by1 == by2)
   {
     for (auto bx = bx1; bx <= bx2; bx++)
@@ -266,7 +274,7 @@ void BlockMap::AddLine(const Linedef &L)
     return;
   }
 
-  // handle simple case #2: completely vertical
+  // Case 3: Fully vertical
   if (bx1 == bx2)
   {
     for (auto by = by1; by <= by2; by++)
@@ -277,13 +285,12 @@ void BlockMap::AddLine(const Linedef &L)
     return;
   }
 
-  // handle the rest (diagonals)
-
-  for (size_t by = by1; by <= by2; by++)
+  // Case 4: Diagonals, check every block
+  for (auto by = by1; by <= by2; by++)
   {
-    for (size_t bx = bx1; bx <= bx2; bx++)
+    for (auto bx = bx1; bx <= bx2; bx++)
     {
-      const size_t blk_num = bx + by * this->columns;
+      const auto blk_num = by * this->columns + bx;
 
       const auto block_minx = this->origin_x + BlockMap_GridSize * static_cast<int16_t>(bx);
       const auto block_miny = this->origin_y + BlockMap_GridSize * static_cast<int16_t>(by);
