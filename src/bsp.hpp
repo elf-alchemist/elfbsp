@@ -185,8 +185,7 @@ void NormaliseBspTree(const Level &level);
 // rounded coordinates degenerate to the same point).
 void RoundOffBspTree(Level &level);
 
-// both BLOCKAMP and REJECT exist as single lumps on all supported map formats
-void Blockmap_Init(Level &level);
+// both BLOCKMAP and REJECT exist as single lumps on all supported map formats
 void PutBlockmap(WadIO &io, Level &level);
 void PutReject(WadIO &io, Level &level);
 

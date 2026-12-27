@@ -135,6 +135,7 @@ constexpr void RaiseValue(T &var, T value)
 // sized types
 using byte = uint8_t;
 using fixed_t = int32_t;
+using ufixed_t = uint32_t;
 using long_angle_t = uint32_t;
 using short_angle_t = uint16_t;
 
@@ -195,6 +196,11 @@ constexpr int32_t FixedToInt(const fixed_t x)
 constexpr fixed_t ShortToFixed(const int16_t x)
 {
   return x << FRACBITS;
+}
+
+constexpr ufixed_t ShortToUFixed(const int16_t x)
+{
+  return static_cast<ufixed_t>(x << FRACBITS);
 }
 
 constexpr int16_t FixedToShort(const fixed_t x)
@@ -742,27 +748,12 @@ constexpr size_t LIMIT_SEG = Limits<uint16_t>::max() + OFF_BY_ONE;
 constexpr int16_t LIMIT_BMAP_INDEX_VANILLA = Limits<int16_t>::max();
 constexpr uint16_t LIMIT_BMAP_INDEX = Limits<uint16_t>::max();
 
-//
-// Vanilla blockmap
-//
 struct MapBoundBox
 {
   int16_t maxy;
   int16_t miny;
   int16_t minx;
   int16_t maxx;
-} PACKEDATTR;
-
-struct MapBlockmapHeader
-{
-  int16_t x_origin, y_origin;
-  uint16_t x_blocks, y_blocks;
-} PACKEDATTR;
-
-struct MapBlockmapHeaderXBM1
-{
-  fixed_t x_origin, y_origin;
-  uint32_t x_blocks, y_blocks;
 } PACKEDATTR;
 
 // Fail way earlier
@@ -789,8 +780,6 @@ static_size(MapLinedefDoom64, 16);
 static_size(MapSectorDoom64, 24);
 
 static_size(MapBoundBox, 8);
-static_size(MapBlockmapHeader, 8);
-static_size(MapBlockmapHeaderXBM1, 16);
 
 //
 // LineDef attributes.
@@ -1253,7 +1242,7 @@ struct FNV1a
 };
 
 template <std::integral T>
-std::pair<size_t, T> LargestElement(std::vector<T> input)
+std::pair<size_t, T> LargestElement(std::vector<T> &input)
 {
   SYS_ASSERT(!input.empty());
   const auto value = std::ranges::max_element(input);
