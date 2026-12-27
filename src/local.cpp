@@ -45,7 +45,7 @@ static bool ValidateLumpASCII(const char *lumpname)
   return true;
 }
 
-static bool TryRead_Doom(WadIO &io, const Level &level)
+static bool CorruptedRead_Doom(WadIO &io, const Level &level)
 {
   const auto sec = io.ReadLump<MapSectorDoom>(level.lumps.sectors);
   const auto side = io.ReadLump<MapSidedefDoom>(level.lumps.sidedefs);
@@ -54,8 +54,7 @@ static bool TryRead_Doom(WadIO &io, const Level &level)
 
   failure |= std::ranges::any_of(sec, [&](const auto &s)
   {
-    return (s.ceilh < s.floorh                      //
-            or not ValidateLumpASCII(s.ceil_tex)    //
+    return (not ValidateLumpASCII(s.ceil_tex)       //
             or not ValidateLumpASCII(s.floor_tex)); //
   });
 
@@ -67,10 +66,10 @@ static bool TryRead_Doom(WadIO &io, const Level &level)
            or not ValidateLumpASCII(s.mid_tex);                  //
   });
 
-  return not failure;
+  return failure;
 }
 
-static bool TryRead_PSXDoom(WadIO &io, const Level &level)
+static bool CorruptedRead_PSXDoom(WadIO &io, const Level &level)
 {
   const auto sec = io.ReadLump<MapSectorPSXDoom>(level.lumps.sectors);
   const auto side = io.ReadLump<MapSidedefDoom>(level.lumps.sidedefs);
@@ -79,8 +78,7 @@ static bool TryRead_PSXDoom(WadIO &io, const Level &level)
 
   failure |= std::ranges::any_of(sec, [&](const auto &s)
   {
-    return (s.ceilh < s.floorh                      //
-            or not ValidateLumpASCII(s.ceil_tex)    //
+    return (not ValidateLumpASCII(s.ceil_tex)       //
             or not ValidateLumpASCII(s.floor_tex)); //
   });
 
@@ -92,27 +90,22 @@ static bool TryRead_PSXDoom(WadIO &io, const Level &level)
            or not ValidateLumpASCII(s.mid_tex);                  //
   });
 
-  return not failure;
+  return failure;
 }
 
-static bool TryRead_PSXFinalDoom(WadIO &io, const Level &level)
+static bool CorruptedRead_PSXFinalDoom(WadIO &io, const Level &level)
 {
   const auto sec = io.ReadLump<MapSectorPSXFinalDoom>(level.lumps.sectors);
   const auto side = io.ReadLump<MapSidedefPSXFinalDoom>(level.lumps.sidedefs);
 
   auto failure = false;
 
-  failure |= std::ranges::any_of(sec, [&](const auto &s)
-  {
-    return (s.ceilh < s.floorh); //
-  });
-
   failure |= std::ranges::any_of(side, [&](const auto &s)
   {
     return (s.sector > sec.size() and s.sector < NO_INDEX_INT16); //
   });
 
-  return not failure;
+  return failure;
 }
 
 static MapFormat LevelFormat(WadIO &io, const Level &level)
@@ -209,24 +202,14 @@ static MapFormat LevelFormat(WadIO &io, const Level &level)
   // Case 7: If already compiled with normal BSP but not LEAFS, then certainly Doom
   if (matches_d && ml.HasBSP() and not ml.HasLeafs()) return MapFormat::Doom;
 
-  // If nothing was proven mathematically, then dry-read
-  const auto mark = Benchmarker("FormatHeuristic");
-  PrintLine(Log::NORMAL, "[{}] Could not immediately identify map format from lumps. Running heuristic.", __func__);
+  // Case 8: If nothing was proven mathematically, then dry-read
+  const auto corrupt_d = CorruptedRead_Doom(io, level);
+  const auto corrupt_psxd = CorruptedRead_PSXDoom(io, level);
+  const auto corrupt_psxfd = CorruptedRead_PSXFinalDoom(io, level);
 
-  if (matches_d and TryRead_Doom(io, level))
-  {
-    return MapFormat::Doom;
-  }
-
-  if (matches_psxd and TryRead_PSXDoom(io, level))
-  {
-    return MapFormat::PSX_Doom;
-  }
-
-  if (matches_psxfd and TryRead_PSXFinalDoom(io, level))
-  {
-    return MapFormat::PSX_FinalDoom;
-  }
+  if (matches_d and not corrupt_d and corrupt_psxd and corrupt_psxfd) return MapFormat::Doom;
+  if (matches_psxd and not corrupt_psxd and corrupt_d and corrupt_psxfd) return MapFormat::PSX_Doom;
+  if (matches_psxfd and not corrupt_psxfd and corrupt_d and corrupt_psxd) return MapFormat::PSX_FinalDoom;
 
   // All else fails, dont bother, but this should be basically impossible in practice
   throw RuntimeException("[{}] Could not auto-detect map format. Consider using the `--assumed-map-format` CLI argument.", __func__);
