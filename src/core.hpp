@@ -605,6 +605,7 @@ struct MapThingDoom64
   int16_t angle;
   int16_t type;
   uint16_t options;
+  uint16_t tid;
 } PACKEDATTR;
 
 struct MapLinedefDoom64
@@ -783,7 +784,7 @@ static_size(MapSectorPSXDoom, 28);
 static_size(MapSectorPSXFinalDoom, 16);
 static_size(MapSidedefPSXFinalDoom, 12);
 
-static_size(MapThingDoom64, 12);
+static_size(MapThingDoom64, 14);
 static_size(MapLinedefDoom64, 16);
 static_size(MapSectorDoom64, 24);
 
