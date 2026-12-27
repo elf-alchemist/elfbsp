@@ -212,7 +212,7 @@ static MapFormat LevelFormat(WadIO &io, const Level &level)
   if (matches_psxfd and not corrupt_psxfd and corrupt_d and corrupt_psxd) return MapFormat::PSX_FinalDoom;
 
   // All else fails, dont bother, but this should be basically impossible in practice
-  throw RuntimeException("[{}] Could not auto-detect map format. Consider using the `--assumed-map-format` CLI argument.", __func__);
+  return MapFormat::Invalid;
 }
 
 Level::Level(WadIO &io, size_t i)
