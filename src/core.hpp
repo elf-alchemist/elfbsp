@@ -135,12 +135,8 @@ constexpr void RaiseValue(T &var, T value)
 // (C) 2026 Woof! team
 constexpr int32_t ShiftLeftInt32(int32_t x, int32_t shift)
 {
+  // NOLINTNEXTLINE(bugprone-signed-bitwise) -- warning hasn't been updated for C++20 behavior
   return static_cast<int32_t>(static_cast<uint32_t>(x) << shift);
-}
-
-constexpr int64_t ShiftLeftInt64(int64_t x, int32_t shift)
-{
-  return static_cast<int64_t>(static_cast<uint64_t>(x) << shift);
 }
 
 // sized types
@@ -216,7 +212,6 @@ constexpr ufixed_t ShortToUFixed(const int16_t x)
 
 constexpr int16_t FixedToShort(const fixed_t x)
 {
-  // NOLINTNEXTLINE(bugprone-signed-bitwise) -- warning hasn't been updated for C++20 behavior
   return static_cast<int16_t>(x >> FRACBITS);
 }
 
