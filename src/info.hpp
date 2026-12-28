@@ -23,6 +23,11 @@
 #include "local.hpp"
 #include "wad.hpp"
 
-void SetupAnalysisFile(std::string_view filepath);
-void GenerateAnalysis(const WadIO &io, Level &level, std::string_view filename);
-void WriteAnalysis(std::string_view filename);
+void AnalysisSetup_BSP(std::string_view filename);
+void AnalysisSetup_Blockmap(std::string_view filename);
+
+void AnalysisGenerate_BSP(const WadIO &io, Level &level);
+void AnalysisGenerate_Blockmap(const WadIO &io, Level &level);
+
+void AnalysisWrite_BSP(std::string_view filename);
+void AnalysisWrite_Blockmap(std::string_view filename);

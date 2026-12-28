@@ -117,10 +117,8 @@ static void VisitFile(std::string_view filename)
     out_file = opt_output;
   }
 
-  if (config.analysis)
-  {
-    SetupAnalysisFile(in_file);
-  }
+  if (config.analysis_bsp) AnalysisSetup_BSP(in_file);
+  if (config.analysis_blockmap) AnalysisSetup_Blockmap(in_file);
 
   PrintLine(Log::NORMAL, "[{}] Building {}", __func__, in_file.c_str());
   {
@@ -331,9 +329,6 @@ static void ParseShortArgument(const char *arg)
     case 'h':
       opt_help = true;
       continue;
-    case 'a':
-      config.analysis = true;
-      continue;
     case 'v':
       config.verbose = true;
       continue;
@@ -459,9 +454,13 @@ static int32_t ParseLongArgument(std::string name, const int32_t argc, const cha
   {
     opt_version = true;
   }
-  else if (name == "--analysis")
+  else if (name == "--analysis-bsp")
   {
-    config.analysis = true;
+    config.analysis_bsp = true;
+  }
+  else if (name == "--analysis-bmap")
+  {
+    config.analysis_blockmap = true;
   }
   else if (name == "--verbose")
   {
@@ -493,7 +492,7 @@ static int32_t ParseLongArgument(std::string name, const int32_t argc, const cha
   }
   else if (name == "--bmap-zero")
   {
-    config.skip_bmap_zero = true;
+    config.include_bmap_zero = false;
   }
   else if (name == "--map" || name == "--maps")
   {
