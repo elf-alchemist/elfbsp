@@ -1297,4 +1297,6 @@ void PutTree_GLBSP(WadIO &io, Level &level, ExtractedGlBspLumps &data, GlBspForm
     PutNodes_GLBSP<GlBspFormat::V5>(io, data.nodes1);
     break;
   }
+
+  io.CreateEmptyLump(GL_PVS);
 }
