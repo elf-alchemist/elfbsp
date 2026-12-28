@@ -384,7 +384,7 @@ void AnalysisGenerate_Blockmap(const WadIO &io, const Level &level, byte &best_x
 
   const byte step = config.fast ? 4 : 1;
 
-  for (auto do_zero : {true, false})
+  for (const auto do_zero : {true, false})
   {
     for (byte x = 0; x <= 127; x += step)
     {

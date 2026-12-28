@@ -617,7 +617,7 @@ void PutBlockmap(WadIO &io, Level &level)
     }
 
     PrintLine(Log::NORMAL, "[{}] On the {} format:", __func__, format);
-    auto initial_size = extra_size + bmap.InitialIndex() * num_size;
+    const auto initial_size = extra_size + bmap.InitialIndex() * num_size;
     PrintStuff1(initial_size, __func__);
     PrintStuff2(initial_size, bmap.unpacked_list.size() * num_size, __func__, "unpacked");
     PrintStuff2(initial_size, bmap.deduped_list.size() * num_size, __func__, "deduped");
