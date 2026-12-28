@@ -558,9 +558,9 @@ static int32_t ParseLongArgument(std::string name, const int32_t argc, const cha
       throw RuntimeException("missing value for '--bmap' option");
     }
 
-    const auto val = static_cast<BlockmapFormat>(std::stoi(argv[0]));
+    const auto val = static_cast<BlockMapFormat>(std::stoi(argv[0]));
 
-    if (val < BlockmapFormat::MIN || val > BlockmapFormat::MAX)
+    if (val < BlockMapFormat::MIN || val > BlockMapFormat::MAX)
     {
       throw RuntimeException("illegal value for '--bmap' option");
     }

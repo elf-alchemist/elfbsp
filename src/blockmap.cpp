@@ -106,14 +106,6 @@ void BlockMap::Init(const Level &level, bool do_zero, byte offset_x, byte offset
   this->unpacked_offsets.reserve(this->BlockCount());
   this->sorted_offsets.reserve(this->BlockCount());
 
-  constexpr auto header_doombsp = 4 * sizeof(uint16_t);
-  const auto offset_list_doombsp = this->BlockCount() * sizeof(uint16_t);
-  this->initial_size_doombsp = header_doombsp + offset_list_doombsp;
-
-  constexpr auto header_xbm1 = 4 * sizeof(uint32_t);
-  const auto offset_list_xbm1 = this->BlockCount() * sizeof(uint32_t);
-  this->initial_size_xbm1 = sizeof("XBM1\0\0\0\0") - OFF_BY_ONE + header_xbm1 + offset_list_xbm1;
-
   if (this->logging and config.verbose)
   {
     PrintLine(Log::NORMAL, "[{}] Map limits: ({},{}) to ({},{})", __func__, this->minx, this->miny, this->maxx, this->maxy);
@@ -232,7 +224,7 @@ void BlockMap::AddLine(const Linedef &L)
 
 // initial phase: create internal blockmap containing the index of
 // all lines in each block.
-void BlockMap::Create(Level &level)
+void BlockMap::Create(const Level &level)
 {
   /**
    **  Important bullshit to note:
@@ -264,10 +256,10 @@ void BlockMap::Create(Level &level)
   }
 
   // Force extended format
-  if (this->format == BlockmapFormat::DoomBSP && level.linedefs.size() > LIMIT_LINE)
+  if (this->format == BlockMapFormat::DoomBSP && level.linedefs.size() > LIMIT_LINE)
   {
     config.total_warnings++;
-    RaiseValue(this->format, BlockmapFormat::XBM1);
+    RaiseValue(this->format, BlockMapFormat::XBM1);
     if (this->logging)
     {
       PrintLine(Log::WARN, "[{}] Blockmap line index overflow. Forcing XBM1 format.", __func__);
@@ -456,7 +448,7 @@ void BlockMap::FlattenSorted()
 void BlockMap::CheckFormatBlockMap()
 {
   const auto Overflow = [&](size_t final_offset, size_t limit) -> bool
-  { return (this->format == BlockmapFormat::DoomBSP && final_offset > limit); };
+  { return (this->format == BlockMapFormat::DoomBSP && final_offset > limit); };
 
   const auto unpacked_offset = LargestElement(this->unpacked_offsets).second;
   const auto deduped_offset = LargestElement(this->deduped_offsets).second;
@@ -470,12 +462,12 @@ void BlockMap::CheckFormatBlockMap()
   const auto deduped_limrem = Overflow(deduped_offset, LIMIT_BMAP_INDEX);
   const auto sorted_limrem = Overflow(sorted_offset, LIMIT_BMAP_INDEX);
 
-  const auto meant_for_doombsp = this->format == BlockmapFormat::DoomBSP;
+  const auto meant_for_doombsp = this->format == BlockMapFormat::DoomBSP;
 
   if (sorted_limrem and meant_for_doombsp)
   {
     config.total_warnings++;
-    RaiseValue(this->format, BlockmapFormat::XBM1);
+    RaiseValue(this->format, BlockMapFormat::XBM1);
   }
 
   if (this->logging and sorted_vanilla and meant_for_doombsp and not config.verbose)
@@ -571,12 +563,16 @@ void PutBlockmap(WadIO &io, Level &level)
   BlockMap bmap;
   io.CreateEmptyLump("BLOCKMAP");
 
+  byte x = 0;
+  byte y = 0;
+  bool do_zero = true;
+
   if (config.analysis_blockmap)
   {
-    AnalysisGenerate_Blockmap(io, level);
+    AnalysisGenerate_Blockmap(io, level, x, y, do_zero);
   }
 
-  bmap.Init(level, config.include_bmap_zero, 0, 0);
+  bmap.Init(level, config.include_bmap_zero, x, y);
   bmap.Create(level);
   bmap.FlattenUncompressed();
   bmap.Deduplicate();
@@ -591,10 +587,10 @@ void PutBlockmap(WadIO &io, Level &level)
 
   switch (bmap.format)
   {
-  case BlockmapFormat::DoomBSP:
+  case BlockMapFormat::DoomBSP:
     bmap.Write_DoomBSP(io);
     break;
-  case BlockmapFormat::XBM1:
+  case BlockMapFormat::XBM1:
     bmap.Write_XBM1(io);
     break;
   default:
@@ -609,17 +605,23 @@ void PutBlockmap(WadIO &io, Level &level)
   {
     PrintLine(Log::NORMAL, "[{}] Total cells count: {}", __func__, bmap.cells.size());
 
-    PrintLine(Log::NORMAL, "[{}] On the DoomBSP format:", __func__);
-    PrintStuff1(bmap.initial_size_doombsp, __func__);
-    PrintStuff2(bmap.initial_size_doombsp, bmap.unpacked_list.size() + sizeof(uint16_t), __func__, "unpacked");
-    PrintStuff2(bmap.initial_size_doombsp, bmap.deduped_list.size() + sizeof(uint16_t), __func__, "deduped");
-    PrintStuff2(bmap.initial_size_doombsp, bmap.sorted_list.size() + sizeof(uint16_t), __func__, "sorted");
+    auto num_size = sizeof(uint16_t);
+    auto extra_size = 0uz;
+    auto format = "DoomBSP";
 
-    PrintLine(Log::NORMAL, "[{}] On the XBM1 format:", __func__);
-    PrintStuff1(bmap.initial_size_xbm1, __func__);
-    PrintStuff2(bmap.initial_size_xbm1, bmap.unpacked_list.size() + sizeof(uint32_t), __func__, "unpacked");
-    PrintStuff2(bmap.initial_size_xbm1, bmap.deduped_list.size() + sizeof(uint32_t), __func__, "deduped");
-    PrintStuff2(bmap.initial_size_xbm1, bmap.sorted_list.size() + sizeof(uint32_t), __func__, "sorted");
+    if (bmap.format == BlockMapFormat::DoomBSP)
+    {
+      num_size = sizeof(uint32_t);
+      extra_size = sizeof("XBMA\0\0\0");
+      format = "XBM1";
+    }
+
+    PrintLine(Log::NORMAL, "[{}] On the {} format:", __func__, format);
+    auto initial_size = extra_size + bmap.InitialIndex() * num_size;
+    PrintStuff1(initial_size, __func__);
+    PrintStuff2(initial_size, bmap.unpacked_list.size() * num_size, __func__, "unpacked");
+    PrintStuff2(initial_size, bmap.deduped_list.size() * num_size, __func__, "deduped");
+    PrintStuff2(initial_size, bmap.sorted_list.size() * num_size, __func__, "sorted");
   }
 
   bmap.Free();

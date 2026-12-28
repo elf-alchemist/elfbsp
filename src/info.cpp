@@ -52,7 +52,8 @@ struct AnalysisDataBSP
 
 struct AnalysisDataBlockmap
 {
-  size_t lines = 0; // Total amount of linedefs in the level
+  bool do_zero = false; // Built using the zero index assumption
+  size_t lines = 0;     // Total amount of linedefs in the level
 
   int16_t min_x = 0; // Level's bounding box lines
   int16_t min_y = 0; //
@@ -86,8 +87,7 @@ struct AnalysisDataBlockmap
   size_t deduped_size_xbm1 = 0;  // Using the newer int32-based format ...
   size_t sorted_size_xbm1 = 0;   // ... from ELFBSP.
 
-  double compression_ratio_doombsp = 0; // Compared byte sizes from unpacked to final build
-  double compression_ratio_xbm1 = 0;    // Same thing, but in XBM1, instead of DoomBSP
+  double compression_ratio = 0; // Compared byte sizes from unpacked to final build
 };
 
 //-----------------------------------------------------------------------------
@@ -127,7 +127,7 @@ void AnalysisSetup_Blockmap(std::string_view filename)
       "map,do_zero,lines,min_x,min_y,max_x,max_y,origin_x,origin_y,offset_x,offset_y,num_columns,num_rows,num_blocks,"
       "num_blocks_empty,num_dupes,unpacked_list_length,deduped_list_length,sorted_list_length,unpacked_largest_offset,"
       "deduped_largest_offset,sorted_largest_offset,unpacked_size_doombsp,deduped_size_doombsp,sorted_size_doombsp,"
-      "unpacked_size_xbm1,deduped_size_xbm1,sorted_size_xbm1,compression_ratio_doombsp,compression_ratio_xbm1";
+      "unpacked_size_xbm1,deduped_size_xbm1,sorted_size_xbm1,compression_ratio";
   analysis_csv_blockmap.push_back(line);
 }
 
@@ -299,14 +299,16 @@ void AnalysisGenerate_BSP(const WadIO &io, Level &level)
   }
 }
 
-void AnalysisGenerate_Blockmap(const WadIO &io, Level &level)
+void AnalysisGenerate_Blockmap(const WadIO &io, const Level &level, byte &best_x, byte &best_y, bool &doing_zero)
 {
   const auto mark = Benchmarker(__func__);
 
   auto bmap = BlockMap();
   bmap.logging = false;
 
-  const auto generate_analysis_data = [&io, &level, &bmap](bool do_zero, byte x, byte y) -> auto
+  size_t best_offset = NO_INDEX;
+
+  const auto generate_analysis_data = [&](bool do_zero, byte x, byte y) -> auto
   {
     AnalysisDataBlockmap data;
 
@@ -337,47 +339,69 @@ void AnalysisGenerate_Blockmap(const WadIO &io, Level &level)
     data.deduped_list_length = bmap.deduped_list.size();
     data.sorted_list_length = bmap.sorted_list.size();
 
-    // FIXME: im stupid, this will always return NO_INDEX, lmao
-    data.unpacked_largest_offset = LargestElement(bmap.unpacked_list).second;
-    data.deduped_largest_offset = LargestElement(bmap.deduped_list).second;
-    data.sorted_largest_offset = LargestElement(bmap.sorted_list).second;
+    data.unpacked_largest_offset = LargestElement(bmap.unpacked_offsets).second;
+    data.deduped_largest_offset = LargestElement(bmap.deduped_offsets).second;
+    data.sorted_largest_offset = LargestElement(bmap.sorted_offsets).second;
 
-    data.unpacked_size_doombsp = bmap.initial_size_doombsp + bmap.unpacked_list.size() * sizeof(uint16_t);
-    data.deduped_size_doombsp = bmap.initial_size_doombsp + bmap.deduped_list.size() * sizeof(uint16_t);
-    data.sorted_size_doombsp = bmap.initial_size_doombsp + bmap.sorted_list.size() * sizeof(uint16_t);
+    data.unpacked_size_doombsp = (bmap.InitialIndex() + bmap.unpacked_list.size()) * sizeof(uint16_t);
+    data.deduped_size_doombsp = (bmap.InitialIndex() + bmap.deduped_list.size()) * sizeof(uint16_t);
+    data.sorted_size_doombsp = (bmap.InitialIndex() + bmap.sorted_list.size()) * sizeof(uint16_t);
 
-    data.unpacked_size_xbm1 = bmap.initial_size_xbm1 + bmap.unpacked_list.size() * sizeof(uint32_t);
-    data.deduped_size_xbm1 = bmap.initial_size_xbm1 + bmap.deduped_list.size() * sizeof(uint32_t);
-    data.sorted_size_xbm1 = bmap.initial_size_xbm1 + bmap.sorted_list.size() * sizeof(uint32_t);
+    data.unpacked_size_xbm1 = (bmap.InitialIndex() + bmap.unpacked_list.size()) * sizeof(uint32_t) + sizeof("XBMA\0\0\0");
+    data.deduped_size_xbm1 = (bmap.InitialIndex() + bmap.deduped_list.size()) * sizeof(uint32_t) + sizeof("XBMA\0\0\0");
+    data.sorted_size_xbm1 = (bmap.InitialIndex() + bmap.sorted_list.size()) * sizeof(uint32_t) + sizeof("XBMA\0\0\0");
 
-    data.compression_ratio_doombsp = IndexToFloat(data.unpacked_size_doombsp) / IndexToFloat(data.sorted_size_doombsp);
-    data.compression_ratio_xbm1 = IndexToFloat(data.unpacked_size_xbm1) / IndexToFloat(data.sorted_size_xbm1);
+    data.compression_ratio = bmap.ListCompressionRatio();
 
-    const std::string line = std::format(
-        "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
-        io.LumpName(level.lumps.label), do_zero, data.lines, data.min_x, data.min_y, data.max_x, data.max_y, data.origin_x,
-        data.origin_y, data.offset_x, data.offset_y, data.num_columns, data.num_rows, data.num_blocks, data.num_blocks_empty,
-        data.num_dupes, data.unpacked_list_length, data.deduped_list_length, data.sorted_list_length,
-        data.unpacked_largest_offset, data.deduped_largest_offset, data.sorted_largest_offset, data.unpacked_size_doombsp,
-        data.deduped_size_doombsp, data.sorted_size_doombsp, data.unpacked_size_xbm1, data.deduped_size_xbm1,
-        data.sorted_size_xbm1, data.compression_ratio_doombsp, data.compression_ratio_xbm1);
+    if (data.sorted_largest_offset < best_offset)
+    {
+      best_offset = data.sorted_largest_offset;
+      best_x = x;
+      best_y = y;
+      doing_zero = do_zero;
+      PrintLine(
+          Log::NORMAL,
+          "[AnalysisGenerate_Blockmap] New best blockmap length of {} with last offset of {}! Offset pair found at ({}, {}) {}",
+          bmap.InitialIndex() + data.sorted_list_length, //
+          best_offset,                                   //
+          best_x,                                        //
+          best_y,                                        //
+          do_zero ? "[Yes Zero]" : "[No Zero]");
+    }
+
+    const std::string line =
+        std::format("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+                    io.LumpName(level.lumps.label), do_zero, data.lines, data.min_x, data.min_y, data.max_x, data.max_y,
+                    data.origin_x, data.origin_y, data.offset_x, data.offset_y, data.num_columns, data.num_rows,
+                    data.num_blocks, data.num_blocks_empty, data.num_dupes, data.unpacked_list_length, data.deduped_list_length,
+                    data.sorted_list_length, data.unpacked_largest_offset, data.deduped_largest_offset,
+                    data.sorted_largest_offset, data.unpacked_size_doombsp, data.deduped_size_doombsp, data.sorted_size_doombsp,
+                    data.unpacked_size_xbm1, data.deduped_size_xbm1, data.sorted_size_xbm1, data.compression_ratio);
     analysis_csv_blockmap.push_back(line);
 
     bmap.Free();
   };
 
-  // TODO: make something faster for testing
-  // for (size_t do_zero = 0; do_zero < 2; do_zero++)
+  const auto step = config.fast ? 4 : 1;
+
+  for (auto do_zero : {true, false})
   {
-    for (byte x = 0; x <= 127; x += 8)
+    for (byte x = 0; x <= 127; x += step)
     {
-      for (byte y = 0; y <= 127; y += 8)
+      for (byte y = 0; y <= 127; y += step)
       {
-        generate_analysis_data(false, x, y);
-        PrintLine(Log::NORMAL, "[{}] Analyzed {}, with an offset of ({},{})", __func__, io.LumpName(level.lumps.label), x, y);
+        generate_analysis_data(do_zero, x, y);
       }
     }
   }
+
+  PrintLine(Log::NORMAL, "[{}] Found ultimately best offset of ({}, {}) {} using with a step size of {} ({})",
+            __func__,                                                    //
+            best_x,                                                      //
+            best_y,                                                      //
+            doing_zero ? "[Yes Zero]" : "[No Zero]",                     //
+            step,                                                        //
+            config.fast ? "fast and good enough" : "slow and thorough"); //
 }
 
 //-----------------------------------------------------------------------------

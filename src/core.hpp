@@ -720,7 +720,7 @@ enum class BspFormat : uint8_t
   MAX = XGL3,
 };
 
-enum class BlockmapFormat : uint8_t
+enum class BlockMapFormat : uint8_t
 {
   DoomBSP,
   XBM1,
@@ -1114,7 +1114,7 @@ struct BuildInfo
 
   MapFormat assumed_map_format = MapFormat::Invalid;
   BspFormat bsp_format = BspFormat::XNOD;
-  BlockmapFormat bmap_format = BlockmapFormat::DoomBSP;
+  BlockMapFormat bmap_format = BlockMapFormat::DoomBSP;
   bool fast = false;     // use a faster method to pick nodes
   bool verbose = false;  // this affects how some messages are shown
   bool effects = true;   // disable special effects

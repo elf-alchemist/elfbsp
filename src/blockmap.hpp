@@ -18,7 +18,7 @@ struct BlockList
 struct BlockMap
 {
   // Lump format
-  BlockmapFormat format = BlockmapFormat::DoomBSP;
+  BlockMapFormat format = BlockMapFormat::DoomBSP;
 
   // Currently running offset testing
   bool logging = true;
@@ -62,8 +62,6 @@ struct BlockMap
   // Logged metric
   size_t empty_count = 0;
   size_t total_dupes = 0;
-  size_t initial_size_doombsp = 0;
-  size_t initial_size_xbm1 = 0;
 
   [[nodiscard]]
   size_t BlockCount() const
@@ -78,13 +76,19 @@ struct BlockMap
     return 4 + this->columns * this->rows;
   }
 
+  [[nodiscard]]
+  double ListCompressionRatio() const
+  {
+    return IndexToFloat(this->unpacked_list.size()) / IndexToFloat(this->sorted_list.size());
+  }
+
   void FindLimits(const Level &level);
   void Init(const Level &level, bool do_zero, byte offset_x, byte offset_y);
   void Free();
 
   void AddLineToBlock(size_t blk_num, size_t line_index);
   void AddLine(const Linedef &L);
-  void Create(Level &level);
+  void Create(const Level &level);
 
   void FlattenUncompressed();
   void Deduplicate();
