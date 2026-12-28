@@ -250,6 +250,11 @@ constexpr int32_t IndexToInt(size_t x)
   return static_cast<int32_t>(x);
 }
 
+constexpr double IndexToFloat(size_t x)
+{
+  return static_cast<double>(x);
+}
+
 // binary angular measurement, BAM!
 constexpr long_angle_t DegreesToLongBAM(const double x)
 {
@@ -715,7 +720,7 @@ enum class BspFormat : uint8_t
   MAX = XGL3,
 };
 
-enum class BlockmapFormat : uint8_t
+enum class BlockMapFormat : uint8_t
 {
   DoomBSP,
   XBM1,
@@ -1109,44 +1114,24 @@ struct BuildInfo
 
   MapFormat assumed_map_format = MapFormat::Invalid;
   BspFormat bsp_format = BspFormat::XNOD;
-  BlockmapFormat bmap_format = BlockmapFormat::DoomBSP;
+  BlockMapFormat bmap_format = BlockMapFormat::DoomBSP;
   bool fast = false;     // use a faster method to pick nodes
-  bool analysis = false; // write out CSV for data analysis and visualization
   bool verbose = false;  // this affects how some messages are shown
   bool effects = true;   // disable special effects
   bool compress = false; // compress lumps using zlib
+
+  bool analysis_bsp = false;      // this puts the builder in a fixed iterative loop ...
+  bool analysis_blockmap = false; // ... where the main modifier arg of the build is incremented ...
+                                  // ... and a CSV containing the results of each build
 
   bool skip_bsp = false;  // Just copy over the lumps, don't build anything ...
   bool skip_bmap = false; // ... if, and only if, the lymp already exists ...
   bool skip_rej = false;  // ... for if the lump does not exist, it will be built.
 
-  bool skip_bmap_zero = false; // Skip "zero index" header on vanilla blockmap lump
+  bool include_bmap_zero = true; // Skip "zero index" header on vanilla blockmap lump
 };
 
 extern BuildInfo config;
-
-struct AnalysisData
-{
-  size_t vertex = 0;  // Original set of vertices
-  size_t lines = 0;   // Original set of linedefs
-  size_t sides = 0;   // Original set of sidedefs
-  size_t sectors = 0; // Original set of sectors
-
-  size_t bsp_vertex = 0; // BSP-generated set of vertices
-  size_t nodes = 0;      // Each node of BSP tree, bounding box for culling
-  size_t subsecs = 0;    // Leaves of the tree, points to a set of segs
-  size_t segs = 0;       // Segments, actually used for rendering
-  size_t splits = 0;     // Difference between segments and sidedefs
-
-  size_t left_depth = 0;      // Maximum depth on the left side of the tree
-  size_t right_depth = 0;     // Maximum depth on the right side of the tree
-  double average_depth = 0.0; // Arithmetic mean depth
-  size_t optimal_depth = 0;   // Optimal depth for a tree of N leaves
-  double tree_balance = 0.0;  // Balance factor
-
-  double worst_case_ratio = 0.0; // Best possible tree
-  double tree_quality = 0.0;     // Tree's actual figure of merit
-};
 
 constexpr const char PRINT_HELP[] = "\n"
                                     "Usage: elfbsp [options...] FILE...\n"

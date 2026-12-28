@@ -113,7 +113,7 @@ Larger values try to reduce the number of seg splits, whereas smaller values pro
 
 NOTE: this option has little effect when the --fast option is enabled.
 
-#### `-a --analysis`
+#### `--analysis-bsp`
 Generates CSV files containing multiple builds of the input maps, used for data visualization purposes.
 "Multiple builds" refers to re-building each map across every valid "split cost" value, from 1 to 32.
 
@@ -133,6 +133,11 @@ The default is 0, using the vanilla format.
 Skips adding the zero line index to all block lists on the blockmap.
 This helps save on space for vanilla maps, is thus useless on MBF21 projects.
 It is actively harmful on Boom & MBF compatibility settings, as those two are instructed to skip the first element on a blocklist, being in assumption that it is always a zero.
+
+#### `--analysis-bmap`
+Generates CSV files containing multiple builds of the input maps, used for data visualization purposes.
+"Multiple builds" refers to re-building each blockmap over 128x128 offsets subtracted from the (x,y) origin.
+This also makes the actual final map build use the best offset pair, should that pair yield a lump size under vanilla limits.
 
 #### `--skip-bmap`
 Skips building the BLOCKMAP lump altogether if it is already present on the map.

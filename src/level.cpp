@@ -1106,14 +1106,14 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
 
   SkipBuild(io, level);
 
+  if (config.analysis_bsp)
+  {
+    PrintLine(Log::NORMAL, "[{}] Starting analysis loop for {}", __func__, io.LumpName(level.lumps.label));
+    AnalysisGenerate_BSP(io, level);
+  }
+
   if (!level.skip_bsp)
   {
-    if (config.analysis)
-    {
-      PrintLine(Log::NORMAL, "[{}] Starting analysis loop for {}", __func__, io.LumpName(level.lumps.label));
-      GenerateAnalysis(io, level, filename);
-    }
-
     MapBoundBox dummy;
     // recursively create nodes
     Segment *seg_list = CreateSegs(level);
@@ -1173,10 +1173,8 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
   level.FreeWallTips();
   level.FreeIntersections();
 
-  if (config.analysis)
-  {
-    WriteAnalysis(filename);
-  }
+  if (config.analysis_bsp) AnalysisWrite_BSP(filename);
+  if (config.analysis_blockmap) AnalysisWrite_Blockmap(filename);
 
   return ret;
 }
