@@ -3,21 +3,17 @@ There exists various formats for level data and compiled level data in Doom, and
 * https://doomwiki.org/wiki/Map_format
 * https://doomwiki.org/wiki/Node_builder
 
-"Map format" refers to the actual data structures used in the container storage lumps, and determines how the level's geometry data is stored.
-It does not strictly determine what the data itself means, which is often determined by the game type itself.
+"Map format" refers to the actual data structures used in the container storage lumps, and determines how the level's geometry data is stored. It does not strictly determine what the data itself means, which is often determined by the game type itself.
 
-"Compiled level data" is a broad category of various data structures compiled during the development of a particular level.
-This category includes the likes of the BSP tree, the blockmap, the reject matrix, ACS or MACROS scripts and even baked lighting.
+"Compiled level data" is a broad category of various data structures compiled during the development of a particular level. This category includes the likes of the BSP tree, the blockmap, the reject matrix, ACS or MACROS scripts and even baked lighting.
 
-The "BSP tree", or binary space partitioning tree, is a recursively-traversed structure used for software rendering, line-of-sight checks,
-detecting sector where a given set of coordinates is located in, among others.
+The "BSP tree", or binary space partitioning tree, is a recursively-traversed structure used for software rendering, line-of-sight checks, detecting sector where a given set of coordinates is located in, among others.
 
-The "blockmap" is a series of 128x128 blocks which list the linedefs that intersect said block, used in collision detection.
+The "blockmap" is a series of 128x128 blocks which list the linedefs that intersect said block, used in collision detection, line-of-sight, and other checks that need to be iterated on smaller subsections of the map.
 
-The "reject matrix" is a sector-to-sector visibility matrix and cuts down on the amount of unnecessary line-of-sight checks.
-That is to say, the reject matrix stores information, on whether any particular enemy in a given sector is guaranteed to _NOT_ be able to see the player.
+The "reject matrix" is a sector-to-sector visibility matrix and cuts down on the amount of unnecessary line-of-sight checks. That is to say, the reject matrix stores information, on whether any particular enemy in a given sector is guaranteed to _NOT_ be able to see the player.
 
-The "BEHAVIOR" and/or "MACROS" lumps, store compiled ACS or BLAM scripts, created by a level designer.
+The "BEHAVIOR" and "MACROS" lumps, store compiled ACS and BLAM scripts, respectively, created by a level designer.
 
 The "baked lighting" structures store pre-calculated lighting information for the various surfaces around the level.
 
@@ -27,7 +23,7 @@ There are some important details to consider when looking into the reasons for e
 
 Ultimately there two kinds of BSP tree, those that are HW renderer friendly, and those that aren't -- any other differences boil down to minor details. Usually this means the ability to index 32-bit values instead of 16-bit values, which matters even in binary map formats bound by 16-bit, as the number of the elements in the BSP tree can still exceed that limit in large enough maps.
 
-The DoomBSP format is the original one, created by 'id Software' for the eponymous compilation tool, when it used with the classic Doom and Hexen formats it is inheritely SW renderer only, due to short vertex coordinates, and a lack of strictly convex subsectors. While the Doom 64 map format uses fractional vertex coordinates and has LEAFS to help enable HW renderer friendly BSP tree, while being otherwise identical to normal non-HW-friendly BSP tree.
+The DoomBSP format is the original one, created by 'id Software' for the eponymous compilation tool, when it is used with the classic Doom and Hexen formats it is inheritely SW renderer only, due to short vertex coordinates, and a lack of strictly convex subsectors. While the Doom 64 map format uses fractional vertex coordinates and has LEAFS to help enable HW renderer friendly BSP tree, while being otherwise identical to normal non-HW-friendly BSP tree.
 
 The DeePBSPV4 format is otherwise identical to the DoomBSP format, but it is uses 32-bit indexes instead of 16-bit ones, allowing for much larger and/or detailed maps. It does not address the short vertex coordinates issue in the Doom and Hexen map formats, but is otherwise still ideal for Doom 64 format maps.
 
