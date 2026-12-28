@@ -708,8 +708,7 @@ static BspFormat CheckFormatBSP(const BuildInfo &ctx, Level &level)
   if (level.NeedsLeafs())
   {
     // Clamp the HW console maps to only vanilla and DeePBSPV4 formats.
-    // With support for fractional coordinates, it doesn't
-    // make sense for it to support XNOD, etc.
+    // Already hardware friendly, has fixed-point coordinates
     Levelype = BspFormat::DoomBSP;
   }
 
@@ -727,31 +726,31 @@ static BspFormat CheckFormatBSP(const BuildInfo &ctx, Level &level)
   return Levelype;
 }
 
-GlBspFormat CheckFormatGLBSP(const BuildInfo &ctx, const Level &level, const BspFormat bsp_format)
+static GlBspFormat CheckFormatGLBSP(const BuildInfo &ctx, const Level &level, const BspFormat bsp_format)
 {
   // GLBSP formats are only valid in some cases
   GlBspFormat GlBspLevelType = ctx.glbsp_format;
 
-  if (level.map_format == MapFormat::Doom64  // Doom64 already has LEAFS
-      || level.map_format == MapFormat::UDMF // UDMF does not use loose lumps
-      || bsp_format >= BspFormat::XNOD)      // Only makes sense in legacy formats
+  if (level.NeedsLeafs()                      // HW console ports
+      || bsp_format >= BspFormat::XGLN        // Only makes sense in non-HW formats
+      || level.map_format == MapFormat::UDMF) // UDMF does not use loose lumps
   {
     GlBspLevelType = GlBspFormat::None;
   }
 
   if (GlBspLevelType >= GlBspFormat::V1 && GlBspLevelType <= GlBspFormat::V2
-      && (level.vertices.size() > LIMIT_VERT     //
-          || level.nodes.size() > LIMIT_NODE     //
-          || level.subsecs.size() > LIMIT_SUBSEC //
-          || level.segs.size() > LIMIT_SEG))     //
+      && (level.num_new_vert > LIMIT_GL_VERT        //
+          || level.nodes.size() > LIMIT_GL_NODE     //
+          || level.subsecs.size() > LIMIT_GL_SUBSEC //
+          || level.segs.size() > LIMIT_GL_SEG))     //
   {
     PrintLine(Log::NORMAL, "[{}] GLBSP overflow. Forcing GLBSP V5 node format.", __func__);
     GlBspLevelType = GlBspFormat::V5;
   }
 
   if (GlBspLevelType >= GlBspFormat::V3 && GlBspLevelType <= GlBspFormat::V4
-      && (level.nodes.size() > LIMIT_NODE          //
-          || level.subsecs.size() > LIMIT_SUBSEC)) //
+      && (level.nodes.size() > LIMIT_GL_NODE          //
+          || level.subsecs.size() > LIMIT_GL_SUBSEC)) //
   {
     PrintLine(Log::NORMAL, "[{}] GLBSP overflow. Forcing GLBSP V5 node format.", __func__);
     GlBspLevelType = GlBspFormat::V5;
