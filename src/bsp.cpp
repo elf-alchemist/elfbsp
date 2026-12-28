@@ -850,57 +850,133 @@ READER_A(GetVertexes1_GLBSP)
   }
 }
 
+static void GetNodeRecursively_DoomBSP(ExtractedGlBspLumps &data, Node *n, size_t &index)
+{
+  if (n == nullptr) return;
+
+  GetNodeRecursively_DoomBSP(data, n->r.node, index);
+  GetNodeRecursively_DoomBSP(data, n->l.node, index);
+
+  n->index = index++;
+
+  MapNodeDoomBSP n0 = {};
+  n0.x = GetLittleEndian(FloatToShort(n->x));
+  n0.y = GetLittleEndian(FloatToShort(n->y));
+  n0.dx = GetLittleEndian(FloatToShort(n->dx));
+  n0.dy = GetLittleEndian(FloatToShort(n->dy));
+
+  n0.b1.minx = GetLittleEndian(n->r.bounds.minx);
+  n0.b1.miny = GetLittleEndian(n->r.bounds.miny);
+  n0.b1.maxx = GetLittleEndian(n->r.bounds.maxx);
+  n0.b1.maxy = GetLittleEndian(n->r.bounds.maxy);
+
+  n0.b2.minx = GetLittleEndian(n->l.bounds.minx);
+  n0.b2.miny = GetLittleEndian(n->l.bounds.miny);
+  n0.b2.maxx = GetLittleEndian(n->l.bounds.maxx);
+  n0.b2.maxy = GetLittleEndian(n->l.bounds.maxy);
+
+  if (n->r.node)
+  {
+    n0.right = GetLittleEndian(IndexToShort(n->r.node->index));
+  }
+  else if (n->r.subsec)
+  {
+    n0.right = GetLittleEndian(IndexToShort(n->r.subsec->index | NF_SUBSECTOR_VANILLA));
+  }
+  else
+  {
+    throw RuntimeException("[{}] Bad right child in node {}", __func__, n->index);
+  }
+
+  if (n->l.node)
+  {
+    n0.left = GetLittleEndian(IndexToShort(n->l.node->index));
+  }
+  else if (n->l.subsec)
+  {
+    n0.left = GetLittleEndian(IndexToShort(n->l.subsec->index | NF_SUBSECTOR_VANILLA));
+  }
+  else
+  {
+    throw RuntimeException("[{}] Bad left child in node {}", __func__, n->index);
+  }
+
+  data.nodes0.push_back(n0);
+};
+
 READER_A(GetNodes0_GLBSP)
 {
-  MapNodeDoomBSP n0 = {};
-  for (const auto &n : level.nodes)
+  size_t node_cur_index = 0;
+  GetNodeRecursively_DoomBSP(data, level.root_node, node_cur_index);
+
+  if (node_cur_index != level.nodes.size())
   {
-    n0.x = GetLittleEndian(FloatToShort(n->x));
-    n0.y = GetLittleEndian(FloatToShort(n->y));
-    n0.dx = GetLittleEndian(FloatToShort(n->dx));
-    n0.dy = GetLittleEndian(FloatToShort(n->dy));
-
-    n0.b1.minx = GetLittleEndian(n->r.bounds.minx);
-    n0.b1.miny = GetLittleEndian(n->r.bounds.miny);
-    n0.b1.maxx = GetLittleEndian(n->r.bounds.maxx);
-    n0.b1.maxy = GetLittleEndian(n->r.bounds.maxy);
-
-    n0.b2.minx = GetLittleEndian(n->l.bounds.minx);
-    n0.b2.miny = GetLittleEndian(n->l.bounds.miny);
-    n0.b2.maxx = GetLittleEndian(n->l.bounds.maxx);
-    n0.b2.maxy = GetLittleEndian(n->l.bounds.maxy);
-
-    n0.right = GetLittleEndian(IndexToShort(n->r.node ? n->r.node->index : (n->r.subsec->index | NF_SUBSECTOR_VANILLA)));
-    n0.left = GetLittleEndian(IndexToShort(n->l.node ? n->l.node->index : (n->l.subsec->index | NF_SUBSECTOR_VANILLA)));
-
-    data.nodes0.push_back(n0);
+    throw RuntimeException("[{}] miscounted ({} != {})", __func__, node_cur_index, level.nodes.size());
   }
 }
 
+static void GetNodeRecursively_DeePBSPV4(ExtractedGlBspLumps &data, Node *n, size_t &index)
+{
+  if (n == nullptr) return;
+
+  GetNodeRecursively_DeePBSPV4(data, n->r.node, index);
+  GetNodeRecursively_DeePBSPV4(data, n->l.node, index);
+
+  n->index = index++;
+
+  MapNodeDeePBSPV4 n1 = {};
+  n1.x = GetLittleEndian(FloatToShort(n->x));
+  n1.y = GetLittleEndian(FloatToShort(n->y));
+  n1.dx = GetLittleEndian(FloatToShort(n->dx));
+  n1.dy = GetLittleEndian(FloatToShort(n->dy));
+
+  n1.b1.minx = GetLittleEndian(n->r.bounds.minx);
+  n1.b1.miny = GetLittleEndian(n->r.bounds.miny);
+  n1.b1.maxx = GetLittleEndian(n->r.bounds.maxx);
+  n1.b1.maxy = GetLittleEndian(n->r.bounds.maxy);
+
+  n1.b2.minx = GetLittleEndian(n->l.bounds.minx);
+  n1.b2.miny = GetLittleEndian(n->l.bounds.miny);
+  n1.b2.maxx = GetLittleEndian(n->l.bounds.maxx);
+  n1.b2.maxy = GetLittleEndian(n->l.bounds.maxy);
+
+  if (n->r.node)
+  {
+    n1.right = GetLittleEndian(IndexToUInt(n->r.node->index));
+  }
+  else if (n->r.subsec)
+  {
+    n1.right = GetLittleEndian(IndexToUInt(n->r.subsec->index | NF_SUBSECTOR));
+  }
+  else
+  {
+    throw RuntimeException("[{}] Bad right child in node {}", __func__, n->index);
+  }
+
+  if (n->l.node)
+  {
+    n1.left = GetLittleEndian(IndexToUInt(n->l.node->index));
+  }
+  else if (n->l.subsec)
+  {
+    n1.left = GetLittleEndian(IndexToUInt(n->l.subsec->index | NF_SUBSECTOR));
+  }
+  else
+  {
+    throw RuntimeException("[{}] Bad left child in node {}", __func__, n->index);
+  }
+
+  data.nodes1.push_back(n1);
+};
+
 READER_A(GetNodes1_GLBSP)
 {
-  MapNodeDeePBSPV4 n1 = {};
-  for (const auto &n : level.nodes)
+  size_t node_cur_index = 0;
+  GetNodeRecursively_DeePBSPV4(data, level.root_node, node_cur_index);
+
+  if (node_cur_index != level.nodes.size())
   {
-    n1.x = GetLittleEndian(FloatToShort(n->x));
-    n1.y = GetLittleEndian(FloatToShort(n->y));
-    n1.dx = GetLittleEndian(FloatToShort(n->dx));
-    n1.dy = GetLittleEndian(FloatToShort(n->dy));
-
-    n1.b1.minx = GetLittleEndian(n->r.bounds.minx);
-    n1.b1.miny = GetLittleEndian(n->r.bounds.miny);
-    n1.b1.maxx = GetLittleEndian(n->r.bounds.maxx);
-    n1.b1.maxy = GetLittleEndian(n->r.bounds.maxy);
-
-    n1.b2.minx = GetLittleEndian(n->l.bounds.minx);
-    n1.b2.miny = GetLittleEndian(n->l.bounds.miny);
-    n1.b2.maxx = GetLittleEndian(n->l.bounds.maxx);
-    n1.b2.maxy = GetLittleEndian(n->l.bounds.maxy);
-
-    n1.right = GetLittleEndian(IndexToUInt(n->r.node ? n->r.node->index : (n->r.subsec->index | NF_SUBSECTOR)));
-    n1.left = GetLittleEndian(IndexToUInt(n->l.node ? n->l.node->index : (n->l.subsec->index | NF_SUBSECTOR)));
-
-    data.nodes1.push_back(n1);
+    throw RuntimeException("[{}] miscounted ({} != {})", __func__, node_cur_index, level.nodes.size());
   }
 }
 
