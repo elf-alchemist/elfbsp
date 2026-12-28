@@ -944,15 +944,18 @@ READER_A(GetSegs0_GLBSP)
 {
   MapSegmentGlv1 s0 = {};
 
-  for (const auto &s : level.segs)
+  for (const auto &ss : level.subsecs)
   {
-    s0.start = VertexIndex_GLBSP<GlBspFormat::V1, GL_VERT_15, uint16_t>(s->start);
-    s0.end = VertexIndex_GLBSP<GlBspFormat::V1, GL_VERT_15, uint16_t>(s->end);
-    s0.linedef = GetLittleEndian(IndexToShort(s->linedef ? s->linedef->index : NO_INDEX));
-    s0.flip = s->side;
-    s0.partner = GetLittleEndian(IndexToShort(s->partner ? s->partner->index : NO_INDEX));
+    for (const auto *s = ss->seg_list; s != nullptr; s = s->next)
+    {
+      s0.start = VertexIndex_GLBSP<GlBspFormat::V1, GL_VERT_15, uint16_t>(s->start);
+      s0.end = VertexIndex_GLBSP<GlBspFormat::V1, GL_VERT_15, uint16_t>(s->end);
+      s0.linedef = GetLittleEndian(IndexToShort(s->linedef ? s->linedef->index : NO_INDEX));
+      s0.flip = s->side;
+      s0.partner = GetLittleEndian(IndexToShort(s->partner ? s->partner->index : NO_INDEX));
 
-    data.segs0.push_back(s0);
+      data.segs0.push_back(s0);
+    }
   }
 }
 
@@ -961,15 +964,18 @@ READER_B(GetSegs1_GLBSP)
   constexpr auto gl_vert = (format == GlBspFormat::V5) ? GL_VERT_31 : GL_VERT_30;
   MapSegmentGlv3 s1 = {};
 
-  for (const auto &s : level.segs)
+  for (const auto &ss : level.subsecs)
   {
-    s1.start = VertexIndex_GLBSP<format, gl_vert, uint32_t>(s->start);
-    s1.end = VertexIndex_GLBSP<format, gl_vert, uint32_t>(s->end);
-    s1.linedef = GetLittleEndian(IndexToShort(s->linedef ? s->linedef->index : NO_INDEX));
-    s1.flip = s->side;
-    s1.partner = GetLittleEndian(IndexToUInt(s->partner ? s->partner->index : NO_INDEX));
+    for (const auto *s = ss->seg_list; s != nullptr; s = s->next)
+    {
+      s1.start = VertexIndex_GLBSP<format, gl_vert, uint32_t>(s->start);
+      s1.end = VertexIndex_GLBSP<format, gl_vert, uint32_t>(s->end);
+      s1.linedef = GetLittleEndian(IndexToShort(s->linedef ? s->linedef->index : NO_INDEX));
+      s1.flip = s->side;
+      s1.partner = GetLittleEndian(IndexToUInt(s->partner ? s->partner->index : NO_INDEX));
 
-    data.segs1.push_back(s1);
+      data.segs1.push_back(s1);
+    }
   }
 }
 
@@ -977,14 +983,17 @@ READER_A(GetSegs2_GLBSP)
 {
   MapSegmentGlv4 s2 = {};
 
-  for (const auto &s : level.segs)
+  for (const auto &ss : level.subsecs)
   {
-    s2.start = VertexIndex_GLBSP<GlBspFormat::V4, GL_VERT_31, uint32_t>(s->start);
-    s2.end = VertexIndex_GLBSP<GlBspFormat::V4, GL_VERT_31, uint32_t>(s->end);
-    s2.linedef = GetLittleEndian(IndexToShort(s->linedef ? s->linedef->index : NO_INDEX));
-    s2.flip = s->side;
+    for (const auto *s = ss->seg_list; s != nullptr; s = s->next)
+    {
+      s2.start = VertexIndex_GLBSP<GlBspFormat::V4, GL_VERT_31, uint32_t>(s->start);
+      s2.end = VertexIndex_GLBSP<GlBspFormat::V4, GL_VERT_31, uint32_t>(s->end);
+      s2.linedef = GetLittleEndian(IndexToShort(s->linedef ? s->linedef->index : NO_INDEX));
+      s2.flip = s->side;
 
-    data.segs2.push_back(s2);
+      data.segs2.push_back(s2);
+    }
   }
 }
 
