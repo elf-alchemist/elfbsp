@@ -765,7 +765,7 @@ struct FixedString
     static_assert((B == (b)), #e " format is malformed"); \
   }
 
-#define LUMP_A(e, t)                                                        \
+#define LUMP_A(e, t)                                                      \
   if constexpr (format == (GlBspFormat::e))                               \
   {                                                                       \
     static_assert(std::is_same_v<RawType, t>, #e " format is malformed"); \
@@ -1155,8 +1155,8 @@ void GetTree_GLBSP(Level &level, ExtractedGlBspLumps &data, GlBspFormat version)
 // i.e. 1970-01-01 00:00:00.000
 static std::string TimeString()
 {
-  using std::chrono::system_clock;
   using std::chrono::milliseconds;
+  using std::chrono::system_clock;
   const auto now = system_clock::now();
   return std::format("{:%F %T}", floor<milliseconds>(now));
 }
@@ -1169,8 +1169,8 @@ static void WriteMarker_GLBSP(WadIO &io, Level &level)
 
   // why not string_view????
   // lemme tell you why, its because this function is cursed and string lifetimes are evil
-  // the day that the C++ standard committee ceases existence in their mortal coil will be the day that mother earth will finally heal
-  // the phrase "i have seen happier men at the gallows" comes to mind when thinking about how sad and miserable it is to program in C++-heavy C++
+  // the day that the C++ standard committee ceases to exist will be the day that mother earth will finally heal
+  // the phrase "i have seen happier men at the gallows" is a very apt describer of the C++-heavy experience
   const auto gl_name = io.GlBspHeaderName(level.lumps.label);
 
   io.CreateEmptyLump(gl_name);
