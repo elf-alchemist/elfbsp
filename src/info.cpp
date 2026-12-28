@@ -382,7 +382,7 @@ void AnalysisGenerate_Blockmap(const WadIO &io, const Level &level, byte &best_x
     bmap.Free();
   };
 
-  const auto step = config.fast ? 4 : 1;
+  const byte step = config.fast ? 4 : 1;
 
   for (auto do_zero : {true, false})
   {
