@@ -108,10 +108,6 @@ static void ValidateLinedef(Linedef &line)
   if (line.left && line.right && line.left->sector == line.right->sector)
   {
     line.effects |= FX_SelfReferential;
-    if (config.verbose)
-    {
-      PrintLine(Log::NORMAL, "[{}] Linedef #{} is self-referencing", __func__, line.index);
-    }
   }
 
   if (config.effects                                  // Effects enabled ...

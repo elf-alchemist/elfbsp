@@ -56,7 +56,7 @@ constexpr auto WINDOWS = true;
 constexpr auto MACOS = false;
 constexpr auto LINUX = false;
 
-#elif defined(__APPLE__) || defined(__MACH__) || defined(__OSX__)  || defined(__MACOSX__)
+#elif defined(__APPLE__) || defined(__MACH__) || defined(__OSX__) || defined(__MACOSX__)
 
 constexpr auto WINDOWS = false;
 constexpr auto MACOS = true;
@@ -132,9 +132,17 @@ constexpr void RaiseValue(T &var, T value)
   var = std::max(var, value);
 }
 
+// (C) 2026 Woof! team
+constexpr int32_t ShiftLeftInt32(int32_t x, int32_t shift)
+{
+  // NOLINTNEXTLINE(bugprone-signed-bitwise) -- warning hasn't been updated for C++20 behavior
+  return static_cast<int32_t>(static_cast<uint32_t>(x) << shift);
+}
+
 // sized types
 using byte = uint8_t;
 using fixed_t = int32_t;
+using ufixed_t = uint32_t;
 using long_angle_t = uint32_t;
 using short_angle_t = uint16_t;
 
@@ -143,7 +151,7 @@ constexpr long_angle_t LONG_ANGLE_45 = 0x20000000;
 constexpr long_angle_t LONG_ANGLE_1 = (LONG_ANGLE_45 / 45);
 
 constexpr uint32_t FRACBITS = 16;
-constexpr fixed_t FRACUNIT = (1 << FRACBITS);
+constexpr fixed_t FRACUNIT = ShiftLeftInt32(1, FRACBITS);
 constexpr double FRACFACTOR = FRACUNIT;
 
 constexpr size_t ZERO_INDEX = static_cast<size_t>(0);
@@ -184,7 +192,7 @@ constexpr bool HAS_NONE(const uint32_t x, const uint32_t y)
 // doom's 32bit 16.16 fixed point
 constexpr fixed_t IntToFixed(const int32_t x)
 {
-  return x << FRACBITS;
+  return ShiftLeftInt32(x, FRACBITS);
 }
 
 constexpr int32_t FixedToInt(const fixed_t x)
@@ -194,12 +202,16 @@ constexpr int32_t FixedToInt(const fixed_t x)
 
 constexpr fixed_t ShortToFixed(const int16_t x)
 {
-  return x << FRACBITS;
+  return ShiftLeftInt32(x, FRACBITS);
+}
+
+constexpr ufixed_t ShortToUFixed(const int16_t x)
+{
+  return static_cast<ufixed_t>(ShiftLeftInt32(x, FRACBITS));
 }
 
 constexpr int16_t FixedToShort(const fixed_t x)
 {
-  // NOLINTNEXTLINE(bugprone-signed-bitwise) -- warning hasn't been updated for C++20 behavior
   return static_cast<int16_t>(x >> FRACBITS);
 }
 
@@ -742,27 +754,12 @@ constexpr size_t LIMIT_SEG = Limits<uint16_t>::max() + OFF_BY_ONE;
 constexpr int16_t LIMIT_BMAP_INDEX_VANILLA = Limits<int16_t>::max();
 constexpr uint16_t LIMIT_BMAP_INDEX = Limits<uint16_t>::max();
 
-//
-// Vanilla blockmap
-//
 struct MapBoundBox
 {
   int16_t maxy;
   int16_t miny;
   int16_t minx;
   int16_t maxx;
-} PACKEDATTR;
-
-struct MapBlockmapHeader
-{
-  int16_t x_origin, y_origin;
-  uint16_t x_blocks, y_blocks;
-} PACKEDATTR;
-
-struct MapBlockmapHeaderXBM1
-{
-  fixed_t x_origin, y_origin;
-  uint32_t x_blocks, y_blocks;
 } PACKEDATTR;
 
 // Fail way earlier
@@ -789,8 +786,6 @@ static_size(MapLinedefDoom64, 16);
 static_size(MapSectorDoom64, 24);
 
 static_size(MapBoundBox, 8);
-static_size(MapBlockmapHeader, 8);
-static_size(MapBlockmapHeaderXBM1, 16);
 
 //
 // LineDef attributes.
@@ -1253,7 +1248,7 @@ struct FNV1a
 };
 
 template <std::integral T>
-std::pair<size_t, T> LargestElement(std::vector<T> input)
+std::pair<size_t, T> LargestElement(std::vector<T> &input)
 {
   SYS_ASSERT(!input.empty());
   const auto value = std::ranges::max_element(input);

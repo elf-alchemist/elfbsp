@@ -32,17 +32,102 @@
 static constexpr auto BlockMap_GridSize = 128;
 static constexpr auto BlockMap_GridMask = BlockMap_GridSize - static_cast<int32_t>(OFF_BY_ONE);
 
+struct BlockList
+{
+  size_t self_index = NO_INDEX; // self-index, always valid after being created, even if sorted after
+  size_t dup_index = NO_INDEX;  // if not NO_INDEX, then is pointing to another BlockList as canon
+  size_t dup_count = 0;         // How many other BlockLists were removed because of this one
+  FNV1a<size_t> sum;            // to check against other blocks for duplicates detection
+  std::vector<size_t> lines;    // actual line index list
+
+  explicit BlockList(size_t _self_index) : self_index(_self_index)
+  {
+  }
+};
+
+struct BlockMap
+{
+  BlockmapFormat format = BlockmapFormat::DoomBSP;
+
+  // Level bounds
+  int16_t maxy;
+  int16_t miny;
+  int16_t minx;
+  int16_t maxx;
+
+  // North-western-most corner point, subtracted by offset
+  int16_t origin_x = 0;
+  int16_t origin_y = 0;
+
+  // Actual blockmap size, from origin
+  size_t rows = 0;
+  size_t columns = 0;
+
+  // Step 0: Raw 1-to-1 cell-to-blocklist system, in order of placement.
+  std::vector<size_t> unpacked_offsets;
+  std::vector<size_t> unpacked_list;
+
+  // Step 1: Deuplicate identical blocklists by making each dupe cell's offset
+  // point to the first, already-existing blocklist. Simplest and biggest cut down on size.
+  std::vector<size_t> deduped_offsets;
+  std::vector<size_t> deduped_list;
+
+  // Step 2: Sort blocklists from shortest to longest, stably, to push potentially
+  // large blocklists to the end of the lump, and thus giving more chances for trailing
+  // tails beyond the offset limit. As vanilla doesn't actually have a lump size limit,
+  // as much as it has an offset limit.
+  std::vector<size_t> sorted_offsets;
+  std::vector<size_t> sorted_list;
+
+  // Can be safely sorted, as each block list contains its own original block index
+  std::vector<BlockList> cells;
+
+  // Logged metric
+  double block_compression = 0.0;
+
+  [[nodiscard]]
+  size_t BlockCount() const
+  {
+    return this->columns * this->rows;
+  }
+
+  // This accounts for the blockmap header
+  [[nodiscard]]
+  size_t InitialIndex() const
+  {
+    return 4 + this->BlockCount();
+  }
+
+  void FindLimits(const Level &level);
+  void Init(const Level &level, byte offset_x, byte offset_y);
+  void Free();
+
+  void AddLineToBlock(size_t blk_num, size_t line_index);
+  void AddLine(const Linedef &L);
+  void Create(Level &level);
+
+  void FlattenUncompressed();
+  void Deduplicate();
+  void FlattenDeduplicated();
+  void SortCells();
+  void FlattenSorted();
+
+  void CheckFormatBlockMap();
+  void Write_DoomBSP(WadIO &io);
+  void Write_XBM1(WadIO &io);
+};
+
 /* ----- create blockmap ------------------------------------ */
 
-static void Blockmap_FindLimits(const Level &level, MapBoundBox &bbox)
+void BlockMap::FindLimits(const Level &level)
 {
   double mid_x = 0;
   double mid_y = 0;
   int16_t block_mid_x = 0;
   int16_t block_mid_y = 0;
 
-  bbox.minx = bbox.miny = Limits<int16_t>::max();
-  bbox.maxx = bbox.maxy = Limits<int16_t>::min();
+  this->minx = this->miny = Limits<int16_t>::max();
+  this->maxx = this->maxy = Limits<int16_t>::min();
 
   for (auto &L : level.linedefs)
   {
@@ -61,10 +146,10 @@ static void Blockmap_FindLimits(const Level &level, MapBoundBox &bbox)
     const int16_t hx = FloatToShort(ceil(std::max(x1, x2)));
     const int16_t hy = FloatToShort(ceil(std::max(y1, y2)));
 
-    bbox.minx = std::min(lx, bbox.minx);
-    bbox.miny = std::min(ly, bbox.miny);
-    bbox.maxx = std::max(hx, bbox.maxx);
-    bbox.maxy = std::max(hy, bbox.maxy);
+    this->minx = std::min(lx, this->minx);
+    this->miny = std::min(ly, this->miny);
+    this->maxx = std::max(hx, this->maxx);
+    this->maxy = std::max(hy, this->maxy);
 
     // compute middle of cluster
     mid_x += (lx + hx) >> 1;
@@ -83,83 +168,75 @@ static void Blockmap_FindLimits(const Level &level, MapBoundBox &bbox)
   }
 }
 
-void Blockmap_Init(const Level &level, BlockMap &bmap)
+void BlockMap::Init(const Level &level, byte offset_x, byte offset_y)
 {
-  MapBoundBox bbox;
-
   // find limits of linedefs, and store as map limits
-  Blockmap_FindLimits(level, bbox);
+  this->FindLimits(level);
 
-  // Align to sub grid of 8 map unit step sizes
-  // Equivalent to
-  //  * (Coordinate - (Coordinate % 8))
-  //  * (Coordinate &= ~7)
-  // NOLINTBEGIN(bugprone-signed-bitwise)
-  bmap.origin_x = static_cast<int16_t>(bbox.minx - (bbox.minx & 0x7));
-  bmap.origin_y = static_cast<int16_t>(bbox.miny - (bbox.miny & 0x7));
-  // NOLINTEND(bugprone-signed-bitwise)
+  this->origin_x = static_cast<int16_t>(this->minx - offset_x);
+  this->origin_y = static_cast<int16_t>(this->miny - offset_y);
 
-  bmap.columns = static_cast<size_t>(bbox.maxx - bmap.origin_x) / BlockMap_GridSize + OFF_BY_ONE;
-  bmap.rows = static_cast<size_t>(bbox.maxy - bmap.origin_y) / BlockMap_GridSize + OFF_BY_ONE;
+  this->columns = static_cast<size_t>(this->maxx - this->origin_x) / BlockMap_GridSize + OFF_BY_ONE;
+  this->rows = static_cast<size_t>(this->maxy - this->origin_y) / BlockMap_GridSize + OFF_BY_ONE;
 
-  bmap.cells.reserve(bmap.BlockCount());
-  for (const auto i : std::views::iota(0uz, bmap.BlockCount()))
+  this->cells.reserve(this->BlockCount());
+  for (const auto i : std::views::iota(0uz, this->BlockCount()))
   {
-    bmap.cells.emplace_back(i);
+    this->cells.emplace_back(i);
   }
 
-  bmap.deduped_offsets.reserve(bmap.BlockCount());
-  bmap.unpacked_offsets.reserve(bmap.BlockCount());
-  bmap.sorted_offsets.reserve(bmap.BlockCount());
+  this->deduped_offsets.reserve(this->BlockCount());
+  this->unpacked_offsets.reserve(this->BlockCount());
+  this->sorted_offsets.reserve(this->BlockCount());
 
   if (config.verbose)
   {
-    PrintLine(Log::NORMAL, "[{}] Map limits: ({},{}) to ({},{})", __func__, +bbox.minx, +bbox.miny, +bbox.maxx, +bbox.maxy);
-    PrintLine(Log::NORMAL, "[{}] Origins are at ({},{})", __func__, bmap.origin_x, bmap.origin_y);
-    PrintLine(Log::NORMAL, "[{}] There are {} columns and {} rows, totalling {} cells", __func__, bmap.columns, bmap.rows,
-              bmap.BlockCount());
+    PrintLine(Log::NORMAL, "[{}] Map limits: ({},{}) to ({},{})", __func__, this->minx, this->miny, this->maxx, this->maxy);
+    PrintLine(Log::NORMAL, "[{}] Origins are at ({},{})", __func__, this->origin_x, this->origin_y);
+    PrintLine(Log::NORMAL, "[{}] There are {} columns and {} rows, totalling {} cells", __func__, this->columns, this->rows,
+              this->BlockCount());
   }
 }
 
-static void Blockmap_Free(BlockMap &bmap)
+void BlockMap::Free()
 {
-  for (auto cell : bmap.cells)
+  for (auto cell : this->cells)
   {
     cell.lines.clear();
   }
 
-  bmap.cells.clear();
+  this->cells.clear();
 
-  bmap.unpacked_list.clear();
-  bmap.unpacked_offsets.clear();
+  this->unpacked_list.clear();
+  this->unpacked_offsets.clear();
 
-  bmap.deduped_list.clear();
-  bmap.deduped_offsets.clear();
+  this->deduped_list.clear();
+  this->deduped_offsets.clear();
 
-  bmap.sorted_list.clear();
-  bmap.sorted_offsets.clear();
+  this->sorted_list.clear();
+  this->sorted_offsets.clear();
 }
 
-static void Block_Add(BlockMap &bmap, size_t blk_num, size_t line_index)
+void BlockMap::AddLineToBlock(size_t blk_num, size_t line_index)
 {
   if (HAS_BIT(config.debug, DEBUG_BLOCKMAP))
   {
     PrintLine(Log::DEBUG, "[{}] Linedef {} is being added to block {}", __func__, line_index, blk_num);
   }
 
-  if (blk_num >= bmap.BlockCount())
+  if (blk_num >= this->BlockCount())
   {
     throw RuntimeException("BlockAdd: bad block number {}", blk_num);
   }
 
-  auto &blk = bmap.cells[blk_num];
+  auto &blk = this->cells[blk_num];
 
   // compute new checksum
   blk.sum.Compute(line_index);
   blk.lines.push_back(line_index);
 }
 
-static void Block_AddLine(BlockMap &bmap, const Linedef &L)
+void BlockMap::AddLine(const Linedef &L)
 {
   auto x1 = FloatToShort(L.start->x);
   auto y1 = FloatToShort(L.start->y);
@@ -173,60 +250,56 @@ static void Block_AddLine(BlockMap &bmap, const Linedef &L)
     PrintLine(Log::DEBUG, "[{}] {} ({},{}) -> ({},{})", __func__, line_index, x1, y1, x2, y2);
   }
 
-  // TODO, this really isn't needed, we don't support truncated blockmaps anymore
-  const auto bx1_temp = (std::min(x1, x2) - bmap.origin_x) / BlockMap_GridSize;
-  const auto by1_temp = (std::min(y1, y2) - bmap.origin_y) / BlockMap_GridSize;
-  const auto bx2_temp = (std::max(x1, x2) - bmap.origin_x) / BlockMap_GridSize;
-  const auto by2_temp = (std::max(y1, y2) - bmap.origin_y) / BlockMap_GridSize;
+  const auto bx1 = static_cast<size_t>(std::min(x1, x2) - this->origin_x) / BlockMap_GridSize;
+  const auto by1 = static_cast<size_t>(std::min(y1, y2) - this->origin_y) / BlockMap_GridSize;
+  const auto bx2 = static_cast<size_t>(std::max(x1, x2) - this->origin_x) / BlockMap_GridSize;
+  const auto by2 = static_cast<size_t>(std::max(y1, y2) - this->origin_y) / BlockMap_GridSize;
 
-  const size_t bx1 = static_cast<size_t>(std::max(bx1_temp, 0));
-  const size_t by1 = static_cast<size_t>(std::max(by1_temp, 0));
-  const size_t bx2 = static_cast<size_t>(std::min(bx2_temp, static_cast<int32_t>(bmap.columns - OFF_BY_ONE)));
-  const size_t by2 = static_cast<size_t>(std::min(by2_temp, static_cast<int32_t>(bmap.rows - OFF_BY_ONE)));
-
-  if (bx2 < bx1 || by2 < by1)
+  // Case 1: Single block only
+  if (by1 == by2 && bx1 == bx2)
   {
+    const auto blk_num = by1 * this->columns + bx1;
+    this->AddLineToBlock(blk_num, line_index);
     return;
   }
 
-  // handle simple case #1: completely horizontal
+  // Case 2: Fully horizontal
   if (by1 == by2)
   {
-    for (size_t bx = bx1; bx <= bx2; bx++)
+    for (auto bx = bx1; bx <= bx2; bx++)
     {
-      const size_t blk_num = by1 * bmap.columns + bx;
-      Block_Add(bmap, blk_num, line_index);
+      const auto blk_num = by1 * this->columns + bx;
+      this->AddLineToBlock(blk_num, line_index);
     }
     return;
   }
 
-  // handle simple case #2: completely vertical
+  // Case 3: Fully vertical
   if (bx1 == bx2)
   {
-    for (size_t by = by1; by <= by2; by++)
+    for (auto by = by1; by <= by2; by++)
     {
-      const size_t blk_num = by * bmap.columns + bx1;
-      Block_Add(bmap, blk_num, line_index);
+      const auto blk_num = by * this->columns + bx1;
+      this->AddLineToBlock(blk_num, line_index);
     }
     return;
   }
 
-  // handle the rest (diagonals)
-
-  for (size_t by = by1; by <= by2; by++)
+  // Case 4: Diagonals, check every block
+  for (auto by = by1; by <= by2; by++)
   {
-    for (size_t bx = bx1; bx <= bx2; bx++)
+    for (auto bx = bx1; bx <= bx2; bx++)
     {
-      const size_t blk_num = bx + by * bmap.columns;
+      const auto blk_num = by * this->columns + bx;
 
-      const auto minx = bmap.origin_x + BlockMap_GridSize * static_cast<int32_t>(bx);
-      const auto miny = bmap.origin_y + BlockMap_GridSize * static_cast<int32_t>(by);
-      const auto maxx = minx + BlockMap_GridMask;
-      const auto maxy = miny + BlockMap_GridMask;
+      const auto block_minx = this->origin_x + BlockMap_GridSize * static_cast<int16_t>(bx);
+      const auto block_miny = this->origin_y + BlockMap_GridSize * static_cast<int16_t>(by);
+      const auto block_maxx = block_minx + BlockMap_GridMask;
+      const auto block_maxy = block_miny + BlockMap_GridMask;
 
-      if (CheckLinedefInsideBox(minx, miny, maxx, maxy, x1, y1, x2, y2))
+      if (CheckLinedefInsideBox(block_minx, block_miny, block_maxx, block_maxy, x1, y1, x2, y2))
       {
-        Block_Add(bmap, blk_num, line_index);
+        this->AddLineToBlock(blk_num, line_index);
       }
     }
   }
@@ -234,7 +307,7 @@ static void Block_AddLine(BlockMap &bmap, const Linedef &L)
 
 // initial phase: create internal blockmap containing the index of
 // all lines in each block.
-static void Blockmap_Create(Level &level, BlockMap &bmap)
+void BlockMap::Create(Level &level)
 {
   /**
    **  Important bullshit to note:
@@ -248,9 +321,9 @@ static void Blockmap_Create(Level &level, BlockMap &bmap)
 
   if (!config.skip_bmap_zero)
   {
-    for (const auto blk_num : std::views::iota(0uz, bmap.BlockCount()))
+    for (const auto blk_num : std::views::iota(0uz, this->BlockCount()))
     {
-      Block_Add(bmap, blk_num, 0);
+      this->AddLineToBlock(blk_num, 0);
     }
   }
 
@@ -261,43 +334,44 @@ static void Blockmap_Create(Level &level, BlockMap &bmap)
       continue;
     }
 
-    Block_AddLine(bmap, *L);
+    this->AddLine(*L);
   }
 
   // Force extended format
-  if (bmap.format < BlockmapFormat::XBM1 && level.linedefs.size() > LIMIT_LINE)
+  if (this->format == BlockmapFormat::DoomBSP && level.linedefs.size() > LIMIT_LINE)
   {
-    PrintLine(Log::WARN, "[{}] Blockmap overflow. Forcing XBM1 format.", __func__);
+    PrintLine(Log::WARN, "[{}] Blockmap line index overflow. Forcing XBM1 format.", __func__);
     config.total_warnings++;
-    RaiseValue(bmap.format, BlockmapFormat::XBM1);
+    RaiseValue(this->format, BlockmapFormat::XBM1);
   }
 }
 
 // Place the uncompressed data, so we can get compression ratios after
-static void Blockmap_FlattenUncompressed(BlockMap &bmap)
+void BlockMap::FlattenUncompressed()
 {
-  // Skip header and offsets list
-  size_t offset = 4 + bmap.BlockCount();
+  size_t offset = this->InitialIndex();
 
-  for (const auto &cell : bmap.cells)
+  for (const auto &cell : this->cells)
   {
-    bmap.unpacked_offsets.push_back(offset);
+    this->unpacked_offsets.push_back(offset);
+
     for (const auto line : cell.lines)
     {
-      bmap.unpacked_list.push_back(line);
+      this->unpacked_list.push_back(line);
     }
-    bmap.unpacked_list.push_back(NO_INDEX);
+    this->unpacked_list.push_back(NO_INDEX);
+
     offset += cell.lines.size() + OFF_BY_ONE;
   }
 
   if (config.verbose)
   {
-    auto p = LargestElement(bmap.unpacked_offsets);
-    PrintLine(Log::NORMAL, "[{}] Largest blocklist has offset {}", __func__, p.second);
+    const auto p = LargestElement(this->unpacked_offsets);
+    PrintLine(Log::NORMAL, "[{}] Largest blocklist {} has offset {}", __func__, p.first, p.second);
   }
 }
 
-void Blockmap_Deduplicate(BlockMap &bmap)
+void BlockMap::Deduplicate()
 {
   size_t total_dupes = 0;
 
@@ -305,7 +379,7 @@ void Blockmap_Deduplicate(BlockMap &bmap)
   // This lets us cut down on comparisons between duplicate blocks
   std::map<size_t, std::vector<size_t>> SizeMatcher;
 
-  for (const auto &cell : bmap.cells)
+  for (const auto &cell : this->cells)
   {
     SizeMatcher[cell.lines.size()].push_back(cell.self_index);
   }
@@ -317,14 +391,14 @@ void Blockmap_Deduplicate(BlockMap &bmap)
 
     for (const auto i : std::views::iota(0uz, dupes.size()))
     {
-      auto &cell1 = bmap.cells[dupes[i]];
+      auto &cell1 = this->cells[dupes[i]];
 
       // Already marked?
       if (cell1.dup_index != NO_INDEX) continue;
 
       for (const auto j : std::views::iota(i + 1, dupes.size()))
       {
-        auto &cell2 = bmap.cells[dupes[j]];
+        auto &cell2 = this->cells[dupes[j]];
 
         // Already marked?
         if (cell2.dup_index != NO_INDEX) continue;
@@ -349,37 +423,38 @@ void Blockmap_Deduplicate(BlockMap &bmap)
   if (config.verbose)
   {
     PrintLine(Log::NORMAL, "[{}] Found and marked {} duplicate blocks", __func__, total_dupes);
-    PrintLine(Log::NORMAL, "[{}] Leaving {} unique blocks", __func__, bmap.BlockCount() - total_dupes);
+    PrintLine(Log::NORMAL, "[{}] Leaving {} unique blocks", __func__, this->BlockCount() - total_dupes);
   }
 }
 
-void Blockmap_FlattenDeduplicated(BlockMap &bmap)
+void BlockMap::FlattenDeduplicated()
 {
-  size_t offset = 4 + bmap.BlockCount();
+  size_t offset = this->InitialIndex();
 
-  for (const auto &cell : bmap.cells)
+  for (const auto &cell : this->cells)
   {
     if (cell.dup_index != NO_INDEX)
     {
-      const auto duped_offset = bmap.deduped_offsets[cell.dup_index];
-      bmap.deduped_offsets.push_back(duped_offset);
+      const auto duped_offset = this->deduped_offsets[cell.dup_index];
+      this->deduped_offsets.push_back(duped_offset);
       continue;
     }
 
-    bmap.deduped_offsets.push_back(offset);
+    this->deduped_offsets.push_back(offset);
 
     for (const auto line : cell.lines)
     {
-      bmap.deduped_list.push_back(line);
+      this->deduped_list.push_back(line);
     }
-    bmap.deduped_list.push_back(NO_INDEX);
+    this->deduped_list.push_back(NO_INDEX);
+
     offset += cell.lines.size() + OFF_BY_ONE;
   }
 
   if (config.verbose)
   {
-    auto p = LargestElement(bmap.deduped_offsets);
-    PrintLine(Log::NORMAL, "[{}] Largest blocklist has offset {}", __func__, p.second);
+    const auto p = LargestElement(this->deduped_offsets);
+    PrintLine(Log::NORMAL, "[{}] Largest blocklist {} has offset {}", __func__, p.first, p.second);
   }
 }
 
@@ -388,7 +463,7 @@ void Blockmap_FlattenDeduplicated(BlockMap &bmap)
 // just that the last offset is within bounds, there can be
 // a trailing tail on the end.
 //
-void Blockmap_SortCells(BlockMap &bmap)
+void BlockMap::SortCells()
 {
   const auto by_size = [](BlockList &a, BlockList &b) -> auto
   {
@@ -403,106 +478,140 @@ void Blockmap_SortCells(BlockMap &bmap)
     return a.self_index < b.self_index;
   };
 
-  std::ranges::sort(bmap.cells, by_size);
+  std::ranges::sort(this->cells, by_size);
 }
 
-void Blockmap_FlattenSorted(BlockMap &bmap)
+void BlockMap::FlattenSorted()
 {
-  size_t offset = 4 + bmap.BlockCount();
+  size_t offset = this->InitialIndex();
 
   // Using .reserve() is not enough, since we write the offsets out-of-order,
   // we have to run .resize() to creat empty "slots" to shove the offsets
   // in manually.
-  bmap.sorted_offsets.resize(bmap.BlockCount());
+  this->sorted_offsets.resize(this->BlockCount());
 
   // Blocks are sorted by size, so now we need to use .self_index to insert
   // offsets in the proper places
-  for (const auto &cell : bmap.cells)
+  for (const auto &cell : this->cells)
   {
     if (cell.dup_index != NO_INDEX)
     {
-      const auto duped_offset = bmap.sorted_offsets[cell.dup_index];
-      bmap.sorted_offsets[cell.self_index] = duped_offset;
+      const auto sorted_offset = this->sorted_offsets[cell.dup_index];
+      this->sorted_offsets[cell.self_index] = sorted_offset;
       continue;
     }
 
-    bmap.sorted_offsets[cell.self_index] = offset;
+    this->sorted_offsets[cell.self_index] = offset;
 
     for (const auto line : cell.lines)
     {
-      bmap.sorted_list.push_back(line);
+      this->sorted_list.push_back(line);
     }
-    bmap.sorted_list.push_back(NO_INDEX);
+    this->sorted_list.push_back(NO_INDEX);
+
     offset += cell.lines.size() + OFF_BY_ONE;
   }
 
   if (config.verbose)
   {
-    auto p = LargestElement(bmap.sorted_offsets);
-    PrintLine(Log::NORMAL, "[{}] Largest blocklist has offset {}", __func__, p.second);
+    const auto p = LargestElement(this->sorted_offsets);
+    PrintLine(Log::NORMAL, "[{}] Largest blocklist {} has offset {}", __func__, p.first, p.second);
   }
 }
 
-void CheckFormatBlockMap(BlockMap &bmap)
+void BlockMap::CheckFormatBlockMap()
 {
-  // TODO: get verbose overflow output on all build steps
-  const auto final_offset = LargestElement(bmap.sorted_offsets).second;
+  const auto Overflow = [&](size_t final_offset, size_t limit) -> bool
+  { return (this->format == BlockmapFormat::DoomBSP && final_offset > limit); };
 
-  if (bmap.format == BlockmapFormat::DoomBSP && final_offset > LIMIT_BMAP_INDEX_VANILLA)
-  {
-    // Vanilla overflow?
-    PrintLine(Log::WARN, "[{}] Blockmap vanilla overflow. Map will not run on vanilla EXE.", __func__);
-  }
+  const auto unpacked_offset = LargestElement(this->unpacked_offsets).second;
+  const auto deduped_offset = LargestElement(this->deduped_offsets).second;
+  const auto sorted_offset = LargestElement(this->sorted_offsets).second;
 
-  if (bmap.format < BlockmapFormat::XBM1 && final_offset > LIMIT_BMAP_INDEX)
+  const auto unpacked_vanilla = Overflow(unpacked_offset, LIMIT_BMAP_INDEX_VANILLA);
+  const auto deduped_vanilla = Overflow(deduped_offset, LIMIT_BMAP_INDEX_VANILLA);
+  const auto sorted_vanilla = Overflow(sorted_offset, LIMIT_BMAP_INDEX_VANILLA);
+
+  const auto unpacked_limrem = Overflow(unpacked_offset, LIMIT_BMAP_INDEX);
+  const auto deduped_limrem = Overflow(deduped_offset, LIMIT_BMAP_INDEX);
+  const auto sorted_limrem = Overflow(sorted_offset, LIMIT_BMAP_INDEX);
+
+  const auto meant_for_doombsp = this->format == BlockmapFormat::DoomBSP;
+
+  if (sorted_limrem and meant_for_doombsp)
   {
-    // Limit-removing overflow?
-    PrintLine(Log::WARN, "[{}] Blockmap limit-removing overflow. Forcing XBM1 format.", __func__);
     config.total_warnings++;
-    RaiseValue(bmap.format, BlockmapFormat::XBM1);
+    RaiseValue(this->format, BlockmapFormat::XBM1);
+  }
+
+  if (sorted_vanilla and meant_for_doombsp and not config.verbose)
+  {
+    const auto msg = sorted_limrem ? "Blockmap limit-removing overflow. Forcing XBM1 format."
+                                   : "Blockmap vanilla overflow. Map will not run on vanilla EXE.";
+
+    PrintLine(Log::WARN, "[{}] {}", __func__, msg);
+  }
+
+  // output for all lists on verbose
+  if (config.verbose)
+  {
+    const auto OverflowMessage = [](auto func, auto limrem, auto type) -> void
+    {
+      const auto limit = limrem ? "limit-removing" : "vanilla";
+      PrintLine(Log::NORMAL, "[{}] Detected {} overflow on the '{}' blockmap.", func, limit, type);
+    };
+
+    if (unpacked_vanilla) OverflowMessage(__func__, unpacked_limrem, "unpacked");
+    if (deduped_vanilla) OverflowMessage(__func__, deduped_limrem, "deduped");
+    if (sorted_vanilla) OverflowMessage(__func__, sorted_limrem, "sorted");
   }
 }
 
-template <BlockmapFormat format, typename NumType>
-static void Blockmap_Write(WadIO &io, BlockMap &bmap)
+void BlockMap::Write_DoomBSP(WadIO &io)
 {
-  constexpr size_t NumSize = sizeof(NumType);
+  std::vector<uint16_t> lump_data;
+  lump_data.reserve(this->InitialIndex() + this->sorted_list.size());
 
-  if constexpr (format == BlockmapFormat::XBM1)
-  {
-    io.AddToLump("XBM1\0\0\0\0", 8);
+  lump_data.push_back(GetLittleEndian(static_cast<uint16_t>(this->origin_x)));
+  lump_data.push_back(GetLittleEndian(static_cast<uint16_t>(this->origin_y)));
+  lump_data.push_back(GetLittleEndian(IndexToShort(this->columns)));
+  lump_data.push_back(GetLittleEndian(IndexToShort(this->rows)));
 
-    MapBlockmapHeaderXBM1 xbm1_header;
-    xbm1_header.x_origin = GetLittleEndian(IntToFixed(bmap.origin_x));
-    xbm1_header.y_origin = GetLittleEndian(IntToFixed(bmap.origin_y));
-    xbm1_header.x_blocks = GetLittleEndian(IndexToUInt(bmap.columns));
-    xbm1_header.y_blocks = GetLittleEndian(IndexToUInt(bmap.rows));
-    io.AddToLump(&xbm1_header, sizeof(xbm1_header));
-  }
-  else
+  for (const auto offset : this->sorted_offsets)
   {
-    MapBlockmapHeader header;
-    header.x_origin = GetLittleEndian(bmap.origin_x);
-    header.y_origin = GetLittleEndian(bmap.origin_y);
-    header.x_blocks = GetLittleEndian(IndexToShort(bmap.columns));
-    header.y_blocks = GetLittleEndian(IndexToShort(bmap.rows));
-    io.AddToLump(&header, sizeof(header));
+    lump_data.push_back(GetLittleEndian(IndexToShort(offset)));
   }
 
-  std::vector<NumType> lump_data;
-  lump_data.reserve(bmap.sorted_offsets.size() + bmap.sorted_list.size());
-
-  for (const auto offset : bmap.sorted_offsets)
+  for (const auto block : this->sorted_list)
   {
-    lump_data.push_back(GetLittleEndian(static_cast<NumType>(offset)));
+    lump_data.push_back(GetLittleEndian(IndexToShort(block)));
   }
 
-  for (const auto block : bmap.sorted_list)
+  io.AddToLump(lump_data.data(), sizeof(uint16_t) * lump_data.size());
+}
+
+void BlockMap::Write_XBM1(WadIO &io)
+{
+  std::vector<uint32_t> lump_data;
+  lump_data.reserve(this->InitialIndex() + this->sorted_list.size());
+
+  lump_data.push_back(GetLittleEndian(ShortToUFixed(this->origin_x)));
+  lump_data.push_back(GetLittleEndian(ShortToUFixed(this->origin_y)));
+  lump_data.push_back(GetLittleEndian(IndexToUInt(this->columns)));
+  lump_data.push_back(GetLittleEndian(IndexToUInt(this->rows)));
+
+  for (const auto offset : this->sorted_offsets)
   {
-    lump_data.push_back(GetLittleEndian(static_cast<NumType>(block)));
+    lump_data.push_back(GetLittleEndian(IndexToUInt(offset)));
   }
 
-  io.AddToLump(lump_data.data(), NumSize * lump_data.size());
+  for (const auto block : this->sorted_list)
+  {
+    lump_data.push_back(GetLittleEndian(IndexToUInt(block)));
+  }
+
+  io.AddToLump("XBM1\0\0\0\0", 8);
+  io.AddToLump(lump_data.data(), sizeof(uint32_t) * lump_data.size());
 }
 
 template <size_t NumSize, size_t ExtraBytes>
@@ -548,27 +657,26 @@ void PutBlockmap(WadIO &io, Level &level)
     return;
   }
 
+  bmap.Init(level, 0, 0);
+  bmap.Create(level);
+  bmap.FlattenUncompressed();
+  bmap.Deduplicate();
+  bmap.FlattenDeduplicated();
+  bmap.SortCells();
+  bmap.FlattenSorted();
+  // TODO: bmap.SubBlock();
+  // TODO: bmap.FlattenSubBlock();
+
   RaiseValue(bmap.format, config.bmap_format);
-
-  Blockmap_Init(level, bmap);
-  Blockmap_Create(level, bmap);
-  Blockmap_FlattenUncompressed(bmap);
-  Blockmap_Deduplicate(bmap);
-  Blockmap_FlattenDeduplicated(bmap);
-  Blockmap_SortCells(bmap);
-  Blockmap_FlattenSorted(bmap);
-  // TODO: Blockmap_SubBlock(bmap);
-  // TODO: Blockmap_FlattenSubBlock(bmap);
-
-  CheckFormatBlockMap(bmap);
+  bmap.CheckFormatBlockMap();
 
   switch (bmap.format)
   {
   case BlockmapFormat::DoomBSP:
-    Blockmap_Write<BlockmapFormat::DoomBSP, uint16_t>(io, bmap);
+    bmap.Write_DoomBSP(io);
     break;
   case BlockmapFormat::XBM1:
-    Blockmap_Write<BlockmapFormat::XBM1, uint32_t>(io, bmap);
+    bmap.Write_XBM1(io);
     break;
   default:
     // how did we get here
@@ -595,5 +703,6 @@ void PutBlockmap(WadIO &io, Level &level)
     PrintStuff2<sizeof(uint32_t), PrefixSize>(bmap.cells, bmap.deduped_list, __func__, "deduped");
     PrintStuff2<sizeof(uint32_t), PrefixSize>(bmap.cells, bmap.sorted_list, __func__, "sorted");
   }
-  Blockmap_Free(bmap);
+
+  bmap.Free();
 }
