@@ -2,9 +2,15 @@ Changes since ELFBSP 1.3.1
 ==========================
 
 New features:
+* Added support for legacy GLBSP nodes formats, including V2 through to V5
 * Added support for both 'PSX Doom' and 'PSX Final Doom' map formats using LEAFS lump output
-  * Added smart auto-detection to try and distinguish between both formats in ambiguious cases
+  * Added smart auto-detection to try and distinguish between both formats in ambiguous cases
   * Added `--assume-map-format` CLI arg, to force auto-detection into one format or another
+* Added `--analysis-bmap` for finding optimal blockmap offsets when building
+  * Renamed `--analysis` to `--analysis-bsp`, update your scripts if they use this
+  * By default it'll test every X,Y pair of offsets from 0,0 to 127,127
+  * When `--fast` is also passed, blockmap analysis tests only every 4 offset units instead of 1
+  * May take a while depending on how many linedefs your map has, and how wide and tall it is
 
 Bugfixes:
 * Fixed out-of-order LEAFS lump output writing
