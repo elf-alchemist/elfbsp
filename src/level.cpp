@@ -147,6 +147,24 @@ static void ValidateLinedef(Linedef &line)
   }
 }
 
+static bool IsDoomEdNumAllowed(DoomEdNum doomednum)
+{
+  switch (doomednum)
+  {
+  case Hexen_PolyObj_Anchor:
+  case Hexen_PolyObj_Spawn:
+  case Hexen_PolyObj_SpawnCrush:
+  case Hexen_PolyObj_SpawnHurt:
+  case ZDoom_PolyObj_Anchor:
+  case ZDoom_PolyObj_Spawn:
+  case ZDoom_PolyObj_SpawnCrush:
+  case ZDoom_PolyObj_SpawnHurt:
+    return true;
+  }
+
+  return false;
+}
+
 static void GetVertices_Integral(WadIO &io, Level &level)
 {
   const auto lump = io.ReadLump<MapVertexIntegral>(level.lumps.vertexes);
@@ -213,11 +231,15 @@ static void GetThings_Doom(WadIO &io, Level &level)
 
   for (const auto &raw : lump)
   {
+    const auto doomednum = static_cast<DoomEdNum>(GetLittleEndian(raw.type));
+
+    if (not IsDoomEdNumAllowed(doomednum)) continue;
+
     auto &t = level.NewThing();
 
     t.x = GetLittleEndian(raw.x);
     t.y = GetLittleEndian(raw.y);
-    t.type = static_cast<DoomEdNum>(GetLittleEndian(raw.type));
+    t.type = doomednum;
   }
 }
 
@@ -341,11 +363,15 @@ static void GetThings_Hexen(WadIO &io, Level &level)
 
   for (const auto &raw : lump)
   {
+    const auto doomednum = static_cast<DoomEdNum>(GetLittleEndian(raw.type));
+
+    if (not IsDoomEdNumAllowed(doomednum)) continue;
+
     auto &t = level.NewThing();
 
     t.x = GetLittleEndian(raw.x);
     t.y = GetLittleEndian(raw.y);
-    t.type = static_cast<DoomEdNum>(GetLittleEndian(raw.type));
+    t.type = doomednum;
   }
 }
 
@@ -521,11 +547,15 @@ static void GetThings_Doom64(WadIO &io, Level &level)
 
   for (const auto &raw : lump)
   {
+    const auto doomednum = static_cast<DoomEdNum>(GetLittleEndian(raw.type));
+
+    if (not IsDoomEdNumAllowed(doomednum)) continue;
+
     auto &t = level.NewThing();
 
     t.x = GetLittleEndian(raw.x);
     t.y = GetLittleEndian(raw.y);
-    t.type = static_cast<DoomEdNum>(GetLittleEndian(raw.type));
+    t.type = doomednum;
   }
 }
 
@@ -631,10 +661,14 @@ static void GetThings_UDMF(Level &level)
 
   for (const auto &u_thing : level.udmf_thing)
   {
+    const auto doomednum = static_cast<DoomEdNum>(u_thing.type);
+
+    if (not IsDoomEdNumAllowed(doomednum)) continue;
+
     auto &t = level.NewThing();
     t.x = u_thing.x;
     t.y = u_thing.y;
-    t.type = static_cast<DoomEdNum>(u_thing.type);
+    t.type = doomednum;
   }
 }
 
