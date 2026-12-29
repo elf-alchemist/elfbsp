@@ -67,6 +67,7 @@ add_executable(${PROJECT_NAME}
   src/level.cpp
   src/local.cpp
   src/main.cpp
+  src/mesh.cpp
   src/misc.cpp
   src/node.cpp
   src/polyobj.cpp

@@ -27,3 +27,53 @@
 //    3. This notice may not be removed or altered from any source
 //    distribution.
 //
+
+#include "core.hpp"
+#include "local.hpp"
+
+static void SetChildMeshBoundingBox(const Level &level, NodeChild &child)
+{
+  const auto bounds_2d = child.bounds;
+  auto bounds_3d = child.bounds_3d;
+
+  if (child.node and not child.subsec)
+  {
+    bounds_3d.AddPoint(bounds_2d.maxx, bounds_2d.maxy, level.high);
+    bounds_3d.AddPoint(bounds_2d.minx, bounds_2d.miny, level.low);
+  }
+  else if (child.subsec and not child.node)
+  {
+    const auto sub = child.subsec;
+    const auto sec = sub->GetSector();
+    const auto floor = sec->height_floor;
+    const auto ceil = sec->height_ceil;
+
+    for (Segment *S = sub->seg_list; S != nullptr; S = S->next)
+    {
+      const auto x = S->start->x;
+      const auto y = S->start->y;
+      bounds_3d.AddPoint(x, y, ceil);
+      bounds_3d.AddPoint(x, y, floor);
+    }
+  }
+  else
+  {
+    throw RuntimeException("Trying to set bounds in bad node child");
+  }
+}
+
+static void SetNodeMeshBounds(const Level &level, Node *node)
+{
+  if (node == nullptr) return;
+
+  SetNodeMeshBounds(level, node->r.node);
+  SetNodeMeshBounds(level, node->l.node);
+
+  SetChildMeshBoundingBox(level, node->r);
+  SetChildMeshBoundingBox(level, node->l);
+}
+
+void SetMeshBSP(const Level &level)
+{
+  SetNodeMeshBounds(level, level.root_node);
+}

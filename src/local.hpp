@@ -24,6 +24,7 @@
 #pragma once
 
 #include "core.hpp"
+#include "mesh.hpp"
 #include "wad.hpp"
 
 #include <memory>
@@ -282,6 +283,9 @@ struct NodeChild
 
   // child bounding box
   MapBoundBox bounds;
+
+  // bounding box in three dimensions for lightmapping
+  MeshBoundBox bounds_3d;
 };
 
 struct Node

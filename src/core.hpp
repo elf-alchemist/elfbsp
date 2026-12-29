@@ -754,10 +754,10 @@ constexpr auto LIMIT_BMAP_INDEX = Limits<uint16_t>::max();
 
 struct MapBoundBox
 {
-  int16_t maxy;
-  int16_t miny;
-  int16_t minx;
-  int16_t maxx;
+  int16_t maxy; // BOXTOP
+  int16_t miny; // BOXBOTTOM
+  int16_t minx; // BOXLEFT
+  int16_t maxx; // BOXRIGHT
 } PACKEDATTR;
 
 // Fail way earlier

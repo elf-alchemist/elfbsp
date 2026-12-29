@@ -146,12 +146,15 @@ static void ValidateLinedef(Linedef &line)
 static void ValidateSector(Level &level, Sector &sec)
 {
   // TODO: make this generic
+  //  need lightmap config parsing
+  //  need id24 skydefs info for flatmapping
   if (StringCmp(sec.tex_ceil, "F_SKY001"))
   {
     sec.visible_to_sky = true;
   }
 
-  // TODO: also do sunIgnoreTag, need config parsing
+  // TODO: also do sunIgnoreTag
+  //  need config parsing for that too
 
   level.high = std::max(level.high, sec.height_ceil);
   level.low = std::min(level.low, sec.height_floor);
@@ -610,7 +613,6 @@ static void GetSectors_UDMF(Level &level)
     auto &s = level.NewSector();
     s.height_ceil = GetLittleEndian(raw.heightceiling);
     s.height_floor = GetLittleEndian(raw.heightfloor);
-
     ValidateSector(level, s);
   }
 }
@@ -1217,6 +1219,12 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
     if (level.NeedsLeafs())
     {
       PrepareLeafs(level);
+    }
+
+    // TODO: add lightmap config stuff
+    if (true)
+    {
+      SetMeshBSP(level);
     }
   }
 
