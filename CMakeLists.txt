@@ -70,9 +70,11 @@ add_executable(${PROJECT_NAME}
   src/misc.cpp
   src/node.cpp
   src/polyobj.cpp
+  src/pvs.cpp
   src/reject.cpp
   src/thread.cpp
   src/udmf.cpp
+  src/vis.cpp
   src/wad.cpp
 )
 
