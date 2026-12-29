@@ -143,6 +143,20 @@ static void ValidateLinedef(Linedef &line)
   }
 }
 
+static void ValidateSector(Level &level, Sector &sec)
+{
+  // TODO: make this generic
+  if (StringCmp(sec.tex_ceil, "F_SKY001"))
+  {
+    sec.visible_to_sky = true;
+  }
+
+  // TODO: also do sunIgnoreTag, need config parsing
+
+  level.high = std::max(level.high, sec.height_ceil);
+  level.low = std::min(level.low, sec.height_floor);
+}
+
 static bool IsDoomEdNumAllowed(DoomEdNum doomednum)
 {
   switch (doomednum)
@@ -209,10 +223,12 @@ static void GetSectors_Doom(WadIO &io, Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
   }
 
-  for (const auto &_ : lump)
+  for (const auto &raw : lump)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_ceil = GetLittleEndian(raw.ceilh);
+    s.height_floor = GetLittleEndian(raw.floorh);
+    ValidateSector(level, s);
   }
 }
 
@@ -422,10 +438,12 @@ static void GetSectors_PSXDoom(WadIO &io, Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
   }
 
-  for (const auto &_ : lump)
+  for (const auto &raw : lump)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_ceil = GetLittleEndian(raw.ceilh);
+    s.height_floor = GetLittleEndian(raw.floorh);
+    ValidateSector(level, s);
   }
 }
 
@@ -438,10 +456,12 @@ static void GetSectors_PSXFinalDoom(WadIO &io, Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
   }
 
-  for (const auto &_ : lump)
+  for (const auto &raw : lump)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_ceil = GetLittleEndian(raw.ceilh);
+    s.height_floor = GetLittleEndian(raw.floorh);
+    ValidateSector(level, s);
   }
 }
 
@@ -477,6 +497,9 @@ static void GetSectors_Doom64(WadIO &io, Level &level)
   for (const auto &raw : lump)
   {
     auto &s = level.NewSector();
+    s.height_ceil = GetLittleEndian(raw.ceilh);
+    s.height_floor = GetLittleEndian(raw.floorh);
+    ValidateSector(level, s);
 
     if (!config.effects) continue;
 
@@ -582,10 +605,13 @@ static void GetSectors_UDMF(Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, level.udmf_sector.size());
   }
 
-  for (const auto &_ : level.udmf_sector)
+  for (const auto &raw : level.udmf_sector)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_ceil = GetLittleEndian(raw.heightceiling);
+    s.height_floor = GetLittleEndian(raw.heightfloor);
+
+    ValidateSector(level, s);
   }
 }
 

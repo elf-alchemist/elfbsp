@@ -1259,6 +1259,7 @@ Segment &CreateOneSeg(Level &level, Linedef &line, Vertex *start, Vertex *end, c
   seg.linedef = &line;
   seg.side = what_side;
   seg.partner = nullptr;
+  seg.sector = side.sector;
 
   seg.source_line = seg.linedef;
   seg.index = NO_INDEX;

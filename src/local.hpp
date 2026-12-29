@@ -99,19 +99,21 @@ struct Sector
   // sector index.  Always valid after loading & pruning.
   size_t index = NO_INDEX;
 
-  // most info (floor_h, floor_tex, etc) omitted.  We don't need to
-  // write the SECTORS lump, only read it.
+  double height_ceil = Limits<double>::min();
+  double height_floor = Limits<double>::max();
+
+  char tex_ceil[WAD_LUMP_NAME] = "-";
+  char tex_floor[WAD_LUMP_NAME] = "-";
 
   SectorEffects effects = FX_Sector_None;
 
   // -JL- non-zero if this sector contains a polyobj.
   bool has_polyobj = false;
 
-  // used when building REJECT table.  Each set of sectors that are
-  // isolated from other sectors will have a different group number.
-  // Thus: on every 2-sided linedef, the sectors on both sides will be
-  // in the same group.  The rej_next, rej_prev fields are a link in a
-  // RING, containing all sectors of the same group.
+  // lights
+  bool visible_to_sky = false;
+
+  // used when building REJECT table.
   size_t rej_group = NO_INDEX;
 
   Sector *rej_next = nullptr;
@@ -125,9 +127,9 @@ struct Sidedef
 
   double offset_x = 0.0;
   double offset_y = 0.0;
-  char tex_upper[8] = "-";
-  char tex_middle[8] = "-";
-  char tex_lower[8] = "-";
+  char tex_upper[WAD_LUMP_NAME] = "-";
+  char tex_middle[WAD_LUMP_NAME] = "-";
+  char tex_lower[WAD_LUMP_NAME] = "-";
 
   // sidedef index.  Always valid after loading & pruning.
   size_t index;
@@ -187,6 +189,9 @@ struct Segment
 
   // linedef that this seg goes along, or nullptr if miniseg
   Linedef *linedef;
+
+  // Front
+  Sector *sector;
 
   // 0 for right, 1 for left
   bool side = false;
@@ -258,6 +263,15 @@ struct Subsector
   // approximate middle point
   double mid_x;
   double mid_y;
+
+  // lights
+  bool visible_to_sky = false;
+
+  [[nodiscard]]
+  Sector *GetSector() const
+  {
+    return this->seg_list ? this->seg_list->sector : nullptr;
+  }
 };
 
 struct NodeChild
@@ -454,6 +468,9 @@ struct Level
   bool overflows = false;
 
   PolyObject po;
+
+  // World height limits, based on sectors
+  double low, high;
 
   std::vector<std::unique_ptr<Vertex>> vertices;
   std::vector<std::unique_ptr<Linedef>> linedefs;

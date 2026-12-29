@@ -2,6 +2,8 @@
 #include "core.hpp"
 #include "local.hpp"
 
+#pragma once
+
 struct BlockList
 {
   size_t self_index = NO_INDEX; // self-index, always valid after being created, even if sorted after
