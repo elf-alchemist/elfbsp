@@ -60,7 +60,7 @@ The formats for GLBSP nodes and DLight lightmaps constitute the concept of "loos
 | XBM1      | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | —         | —                  | —                  | —                  | —                  | —                  | —                  |
 | Reject    | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| GL PVS    | :x:                | :x:                | N/A                | N/A                | N/A                | N/A                |
+| GL PVS    | :heavy_check_mark: | :heavy_check_mark: | N/A                | N/A                | N/A                | N/A                |
 | —         | —                  | —                  | —                  | —                  | —                  | —                  |
 | Behavior  | N/A                | :x:                | N/A                | N/A                | N/A                | :x:                |
 | Macros    | N/A                | N/A                | N/A                | N/A                | :x:                | :x:                |

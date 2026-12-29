@@ -240,6 +240,8 @@ struct ExtractedGlBspLumps
   std::vector<MapSegmentGlv1> segs0;
   std::vector<MapSegmentGlv3> segs1;
   std::vector<MapSegmentGlv4> segs2;
+
+  std::vector<uint8_t> pvs;
 };
 
 // put all the segs in each subsector into clockwise order, and renumber
@@ -291,3 +293,6 @@ void PutTree_ZDBSP(WadIO &io, Level &level, std::string_view lumpname, BspFormat
 
 void GetTree_GLBSP(Level &level, ExtractedGlBspLumps &data, GlBspFormat version);
 void PutTree_GLBSP(WadIO &io, Level &level, ExtractedGlBspLumps &data, GlBspFormat version);
+
+void GetPvs_GLBSP(const Level &level, ExtractedGlBspLumps &data);
+void PutPvs_GLBSP(WadIO &io, const ExtractedGlBspLumps &data);

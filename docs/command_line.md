@@ -44,7 +44,7 @@ Some warnings which are normally hidden (except for a final tally) will be shown
 #### `-f --fast`
 For BSP building, enables a faster method for selecting partition lines.
 On large maps this can be significantly faster, however the BSP tree may not be as good.
-For REJECT building, skips visibility checks altogether, and simply uses sector island grouping.
+For REJECT and GL_PVS building, skips visibility checks altogether, and simply uses island grouping.
 
 #### `-m --map  NAME(s)`
 Specifies one or more maps to process. All other maps will be skipped (not touched at all).
@@ -79,7 +79,7 @@ Displays a brief help screen, then exits.
 #### `--version`
 Displays the version of ELFBSP, then exits.
 
-#### `--debug-blockmap` `--debug-reject` `--debug-load` `--debug-bsp` `--debug-walltips` `--debug-polyobj` `--debug-overlaps` `--debug-picknode` `--debug-split` `--debug-cutlist` `--debug-builder` `--debug-sorter` `--debug-subsec` `--debug-wad`
+#### `--debug-blockmap` `--debug-reject` `--debug-pvs` `--debug-load` `--debug-bsp` `--debug-walltips` `--debug-polyobj` `--debug-overlaps` `--debug-picknode` `--debug-split` `--debug-cutlist` `--debug-builder` `--debug-sorter` `--debug-subsec` `--debug-wad`
 Debugging utilities to display runtime information.
 Any permutation of the above list is valid, though the output will become hard and harder to read.
 It is recommended to use as few as needed at once.

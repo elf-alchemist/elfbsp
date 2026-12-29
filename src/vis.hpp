@@ -47,7 +47,8 @@ struct VisBlockLine
   double y1 = 0.0;
   double x2 = 0.0;
   double y2 = 0.0;
-  size_t surface = NO_INDEX;
+  size_t front = NO_INDEX;
+  size_t back = NO_INDEX;
 };
 
 struct VisPortal

@@ -1010,6 +1010,7 @@ static BuildResult SaveLevelBinary(WadIO &io, Level &level)
   if (glbsp_format != GlBspFormat::None)
   {
     GetTree_GLBSP(level, glbsp, glbsp_format);
+    GetPvs_GLBSP(level, glbsp);
   }
 
   // Copy marker wholesale

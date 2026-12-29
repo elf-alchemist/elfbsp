@@ -3,6 +3,10 @@ Changes since ELFBSP 1.3.1
 
 New features:
 * Added support for legacy GLBSP nodes formats, including V2 through to V5
+* Added `GL_PVS` subsector visibility lump generation alongside GLBSP nodes
+  * Extracted the multi-threaded 2D visibility checker into a shared engine used by both `REJECT` and `GL_PVS`
+  * When `--fast` is passed, `GL_PVS` uses subsector island grouping only
+  * Added `--debug-pvs` CLI arg for PVS island and cell debug output
 * Added support for both 'PSX Doom' and 'PSX Final Doom' map formats using LEAFS lump output
   * Added smart auto-detection to try and distinguish between both formats in ambiguous cases
   * Added `--assume-map-format` CLI arg, to force auto-detection into one format or another
