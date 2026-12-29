@@ -31,6 +31,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 
 static constexpr auto LIGHTMAP_MAX_SIZE = 1024;
 
@@ -53,14 +54,11 @@ struct Vector2
 
 struct Vector3
 {
-  double x;
-  double y;
-  double z;
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
 
-  Vector3()
-  {
-    this->Set(0.0, 0.0, 0.0);
-  }
+  Vector3() = default;
 
   explicit Vector3(double _x, double _y, double _z)
   {
@@ -73,6 +71,40 @@ struct Vector3
     this->y = _y;
     this->z = _z;
   };
+
+  [[nodiscard]]
+  double UnitSquare() const
+  {
+    return (this->x * this->x) + (this->y * this->y) + (this->z * this->z);
+  }
+
+  [[nodiscard]]
+  double Unit() const
+  {
+    const auto a = this->UnitSquare();
+    return a * std::sqrt(a);
+  }
+
+  [[nodiscard]]
+  Vector3 &Normalize()
+  {
+    return this->ScaleBy(1.0 / this->UnitSquare());
+  }
+
+  [[nodiscard]]
+  Vector3 &ScaleBy(double a)
+  {
+    this->x *= a;
+    this->y *= a;
+    this->z *= a;
+    return *this;
+  }
+
+  [[nodiscard]]
+  Vector3 MultiplyBy(double a) const
+  {
+    return Vector3(this->x * a, this->y * a, this->z * a);
+  }
 
   [[nodiscard]]
   double Dot(const Vector3 &vec) const

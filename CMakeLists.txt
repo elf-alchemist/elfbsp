@@ -73,6 +73,7 @@ add_executable(${PROJECT_NAME}
   src/polyobj.cpp
   src/pvs.cpp
   src/reject.cpp
+  src/surface.cpp
   src/thread.cpp
   src/udmf.cpp
   src/vis.cpp

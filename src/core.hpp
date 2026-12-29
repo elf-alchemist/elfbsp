@@ -266,6 +266,27 @@ constexpr short_angle_t DegreesToShortBAM(const double x)
   return static_cast<short_angle_t>(static_cast<long_angle_t>(LONG_ANGLE_1 * x) >> FRACBITS);
 }
 
+//
+// Math stuff
+//
+
+// Thanks Abrash
+constexpr double InverseSquareRootApprox(double x)
+{
+  uint64_t i;
+  double r;
+  double y;
+
+  y = x * 0.5;
+  i = *reinterpret_cast<uint64_t *>(&x);
+  i = 0x5FE6EB50C7B537A9 - (i >> 1);
+
+  r = *reinterpret_cast<double *>(&i);
+  r = r * (1.5 - r * r * y);
+
+  return r;
+}
+
 //------------------------------------------------------------------------
 // STRING STUFF
 //------------------------------------------------------------------------
