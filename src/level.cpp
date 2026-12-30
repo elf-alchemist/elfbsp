@@ -1224,7 +1224,7 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
     // TODO: add lightmap config stuff
     if (true)
     {
-      SetMeshBSP(level);
+      PrepareTreeBounds(level);
     }
   }
 

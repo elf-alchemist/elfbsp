@@ -34,7 +34,7 @@
 static void SetChildMeshBoundingBox(const Level &level, NodeChild &child)
 {
   const auto bounds_2d = child.bounds;
-  auto bounds_3d = child.bounds_3d;
+  auto &bounds_3d = child.bounds_3d;
 
   if (child.node and not child.subsec)
   {
@@ -73,7 +73,7 @@ static void SetNodeMeshBounds(const Level &level, Node *node)
   SetChildMeshBoundingBox(level, node->l);
 }
 
-void SetMeshBSP(const Level &level)
+void PrepareTreeBounds(const Level &level)
 {
   SetNodeMeshBounds(level, level.root_node);
 }

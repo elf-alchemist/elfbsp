@@ -67,13 +67,14 @@ add_executable(${PROJECT_NAME}
   src/level.cpp
   src/local.cpp
   src/main.cpp
+  src/math.cpp
   src/mesh.cpp
   src/misc.cpp
   src/node.cpp
   src/polyobj.cpp
   src/pvs.cpp
   src/reject.cpp
-  src/surface.cpp
+  src/surfaces.cpp
   src/thread.cpp
   src/udmf.cpp
   src/vis.cpp

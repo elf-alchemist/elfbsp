@@ -25,6 +25,7 @@
 
 #include "core.hpp"
 #include "mesh.hpp"
+#include "surfaces.hpp"
 #include "wad.hpp"
 
 #include <memory>
@@ -285,7 +286,7 @@ struct NodeChild
   MapBoundBox bounds;
 
   // bounding box in three dimensions for lightmapping
-  MeshBoundBox bounds_3d;
+  LightBoundBox bounds_3d;
 };
 
 struct Node
@@ -500,6 +501,12 @@ struct Level
   std::vector<USidedefMinimal> udmf_sidedef;
   std::vector<USectorMinimal> udmf_sector;
   std::vector<UThingMinimal> udmf_thing;
+
+  std::vector<Surface> surf_upper;
+  std::vector<Surface> surf_middle;
+  std::vector<Surface> surf_lower;
+  std::vector<Surface> surf_ceiling;
+  std::vector<Surface> surf_floor;
 
   MapLumps lumps;
 

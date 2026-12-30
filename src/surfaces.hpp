@@ -30,9 +30,11 @@
 
 #pragma once
 
-#include "local.hpp"
 #include "mesh.hpp"
+
 #include <cmath>
+#include <cstdint>
+#include <vector>
 
 struct Plane
 {
@@ -41,6 +43,30 @@ struct Plane
   double c = 0;
   double d = 0;
 
+  // I hate stupid cast tricks, but it works
+  // ... as long as vectors and planes remain positionally identical
+  [[nodiscard]]
+  Vector3 &Normal()
+  {
+    return *reinterpret_cast<Vector3 *>(&a);
+  };
+
+  void SetNormal(Vector3 &p1, Vector3 &p2, Vector3 &p3, Vector3 &p4)
+  {
+    const auto d1 = DeltaOf(p2, p1);
+    const auto d2 = DeltaOf(p3, p2);
+    auto new_normal = CrossProduct(d1, d2).Normalize();
+
+    this->Normal() = new_normal;
+    this->d = DotProduct(p4, new_normal);
+  }
+
+  void SetNormal(const Vector3 &new_normal, const Vector3 &new_distance)
+  {
+    this->Normal() = new_normal;
+    this->d = DotProduct(new_distance, new_normal);
+  }
+
   enum class Axis
   {
     YZ,
@@ -48,19 +74,33 @@ struct Plane
     XY,
   };
 
-  [[nodiscard]] Plane &SetNormal(Vector3 p1, Vector3 p2, Vector3 p3);
-  [[nodiscard]] Vector3 &Normal();
-  [[nodiscard]] const Vector3 &Normal() const;
+  [[nodiscard]]
+  Axis BestAxis() const
+  {
+    double na = std::abs(this->a);
+    double nb = std::abs(this->b);
+    double nc = std::abs(this->c);
+
+    // figure out what axis the plane lies on
+    if (na >= nb && na >= nc)
+    {
+      return Axis::YZ;
+    }
+    else if (nb >= na && nb >= nc)
+    {
+      return Axis::XZ;
+    }
+
+    return Axis::XY;
+  }
 };
 
-enum class SurfaceKind
+enum class SurfaceKind : uint16_t
 {
   Unknown = 0,
-
   MiddleSeg = 1,
   UpperSeg = 2,
   LowerSeg = 3,
-
   Ceiling = 4,
   Floor = 5,
 };
@@ -81,15 +121,15 @@ struct Surface
   Vector3 texture_coords_width;
   Vector3 texture_coords_height;
 
-  MeshBoundBox bounds;
+  LightBoundBox bounds;
 
   std::vector<Vector3> vertices;
   std::vector<double> lightmap_coords_width;
   std::vector<double> lightmap_coords_height;
 
   SurfaceKind kind = SurfaceKind::Unknown;
-  int kind_index;
-  Segment *seg;
-  Subsector *subsector;
+  size_t kind_index;
+  struct Segment *seg;
+  struct Subsector *leaf;
   bool sky;
 };
