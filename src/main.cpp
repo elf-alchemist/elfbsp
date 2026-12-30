@@ -22,6 +22,7 @@
 //------------------------------------------------------------------------------
 
 #include "core.hpp"
+#include "dlight.hpp"
 #include "info.hpp"
 #include "local.hpp"
 #include "wad.hpp"
@@ -54,6 +55,7 @@ struct map_range_t
 static std::vector<map_range_t> map_list;
 
 BuildInfo config;
+ConfigDLight dlight;
 
 //------------------------------------------------------------------------
 
@@ -639,6 +641,21 @@ static int32_t ParseLongArgument(std::string name, const int32_t argc, const cha
     }
 
     opt_output = argv[0];
+    used = 1;
+  }
+  else if (name == "--dlight")
+  {
+    if (argc < 1 || argv[0][0] == '-')
+    {
+      throw RuntimeException("missing value for '--output' option");
+    }
+
+    if (!opt_output.empty())
+    {
+      throw RuntimeException("cannot use '--output' option twice");
+    }
+
+    dlight.Parse(std::string(argv[0]));
     used = 1;
   }
   else if (name.starts_with("--debug-"))
