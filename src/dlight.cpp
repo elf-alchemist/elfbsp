@@ -254,7 +254,7 @@ void ConfigDLight::Parse(const std::string &filepath)
   if (not IN) throw RuntimeException("DLight: Failed to start stream");
 
   IN.seekg(0, std::ios::end);
-  auto size = IN.tellg();
+  const auto size = IN.tellg();
 
   if (0 > size) throw RuntimeException("DLight: Failed to get file size.");
 
