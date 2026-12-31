@@ -500,9 +500,9 @@ struct MapSidedefDoom
 {
   int16_t x_offset;
   int16_t y_offset;
-  char upper_tex[8];
-  char lower_tex[8];
-  char mid_tex[8];
+  char upper_tex[WAD_LUMP_NAME];
+  char lower_tex[WAD_LUMP_NAME];
+  char mid_tex[WAD_LUMP_NAME];
   uint16_t sector;
 } PACKEDATTR;
 
@@ -510,8 +510,8 @@ struct MapSectorDoom
 {
   int16_t floorh;
   int16_t ceilh;
-  char floor_tex[8];
-  char ceil_tex[8];
+  char floor_tex[WAD_LUMP_NAME];
+  char ceil_tex[WAD_LUMP_NAME];
   uint16_t light;
   uint16_t type;
   uint16_t tag;
@@ -557,8 +557,8 @@ struct MapSectorPSXDoom
 {
   int16_t floorh;
   int16_t ceilh;
-  char floor_tex[8];
-  char ceil_tex[8];
+  char floor_tex[WAD_LUMP_NAME];
+  char ceil_tex[WAD_LUMP_NAME];
   uint8_t light;
   uint8_t color;
   uint16_t special;

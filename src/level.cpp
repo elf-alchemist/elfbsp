@@ -103,6 +103,23 @@ bool CheckLinedefInsideBox(int xmin, int ymin, int xmax, int ymax, int x1, int y
 
 /* ----- reading routines ------------------------------ */
 
+static void ValidateSector(Level &level, Sector &sec)
+{
+  // TODO: make this generic
+  //  need lightmap config parsing
+  //  need id24 skydefs info for flatmapping
+  if (StringCmp(sec.tex_ceil, "F_SKY001"))
+  {
+    sec.visible_to_sky = true;
+  }
+
+  // TODO: also do sunIgnoreTag
+  //  need config parsing for that too
+
+  level.high = std::max(level.high, sec.height_ceil);
+  level.low = std::min(level.low, sec.height_floor);
+}
+
 static void ValidateLinedef(Linedef &line)
 {
   if (line.left && line.right && line.left->sector == line.right->sector)
@@ -211,10 +228,12 @@ static void GetSectors_Doom(WadIO &io, Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
   }
 
-  for (const auto &_ : lump)
+  for (const auto &raw : lump)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_floor = raw.floorh;
+    s.height_ceil = raw.ceilh;
+    ValidateSector(level, s);
   }
 }
 
@@ -424,10 +443,12 @@ static void GetSectors_PSXDoom(WadIO &io, Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
   }
 
-  for (const auto &_ : lump)
+  for (const auto &raw : lump)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_floor = raw.floorh;
+    s.height_ceil = raw.ceilh;
+    ValidateSector(level, s);
   }
 }
 
@@ -440,10 +461,12 @@ static void GetSectors_PSXFinalDoom(WadIO &io, Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
   }
 
-  for (const auto &_ : lump)
+  for (const auto &raw : lump)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_floor = raw.floorh;
+    s.height_ceil = raw.ceilh;
+    ValidateSector(level, s);
   }
 }
 
@@ -584,10 +607,12 @@ static void GetSectors_UDMF(Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, level.udmf_sector.size());
   }
 
-  for (const auto &_ : level.udmf_sector)
+  for (const auto &u_sector : level.udmf_sector)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_floor = u_sector.heightfloor;
+    s.height_ceil = u_sector.heightceiling;
+    ValidateSector(level, s);
   }
 }
 
