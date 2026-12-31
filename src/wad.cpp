@@ -422,6 +422,7 @@ void WadIO::MD5_UpdateLump(size_t lump_index)
   MD5Update(this->md5_ctx, lump.data(), static_cast<uint32_t>(lump.size()));
 }
 
+[[nodiscard]]
 const char *WadIO::MD5_Finish()
 {
   MD5Final(this->md5_digest, this->md5_ctx);

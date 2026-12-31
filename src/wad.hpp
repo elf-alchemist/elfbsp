@@ -127,7 +127,7 @@ public:
   // MD5 hashsum support
   void MD5_Init();
   void MD5_UpdateLump(size_t lump_index);
-  const char *MD5_Finish();
+  [[nodiscard]] const char *MD5_Finish();
 
   // Zlib compression support
   void Begin_Zlib();

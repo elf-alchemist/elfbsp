@@ -449,6 +449,8 @@ struct MapLumps
 struct Level
 {
   MapFormat map_format = MapFormat::Invalid;
+  size_t level_num = NO_INDEX;
+
   size_t num_old_vert = 0;
   size_t num_new_vert = 0;
   bool overflows = false;
