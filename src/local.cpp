@@ -25,6 +25,7 @@
 #include <charconv>
 
 #include "core.hpp"
+#include "dlight.hpp"
 #include "local.hpp"
 
 static bool ValidateLumpASCII(const char *lumpname)
@@ -302,8 +303,32 @@ Level::Level(WadIO &io, size_t i)
 
   constexpr std::string_view format_names[] = {"ERROR", "Doom", "Hexen", "PSX Doom", "PSX Final Doom", "Doom64", "UDMF"};
 
+  const MapLightInfo *mli = nullptr;
+
+  for (const auto &_ : dlight.maps)
+  {
+    if (this->level_num == _.levelnum)
+    {
+      this->map_light_info = mli = &_;
+      break;
+    }
+  }
+
   PrintLine(Log::NORMAL, "[{}] Detected: {} ({})", __func__, map_name, format_names[f]);
   PrintLine(Log::NORMAL, "[{}] MD5 Checksum: {} [Level num: {}] [Lump num: {}]", __func__, digest, this->level_num, ml.label);
+
+  if (mli)
+  {
+    const auto dir_x = mli->sun_direction[0];
+    const auto dir_y = mli->sun_direction[1];
+    const auto dir_z = mli->sun_direction[2];
+    PrintLine(Log::NORMAL, "[{}] Sun direction: ({}, {}, {})", __func__, dir_x, dir_y, dir_z);
+
+    const auto r = static_cast<byte>(mli->sun_color[0] * 255);
+    const auto g = static_cast<byte>(mli->sun_color[1] * 255);
+    const auto b = static_cast<byte>(mli->sun_color[2] * 255);
+    PrintLine(Log::NORMAL, "[{}] Sun color: #{:02X}{:02X}{:02X}", __func__, r, g, b);
+  }
 }
 
 Vertex &Level::SafeLookupVertex(size_t num, size_t num_line) const

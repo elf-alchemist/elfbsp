@@ -234,9 +234,10 @@ void AnalysisGenerate_BSP(const WadIO &io, Level &level)
     double min_epl = 0.0;
     double max_epl = 0.0;
 
-    MapBoundBox dummy = {.maxy = 0, .miny = 0, .minx = 0, .maxx = 0};
+    MapBoundBox dummy;
+    ExtraBoundBox dummy_3d;
     analysis_seg = CreateSegs(level);
-    BuildNodes(level, analysis_seg, 0, dummy, analysis_node, analysis_sub, static_cast<double>(split_cost), is_fast, true);
+    BuildNodes(level, analysis_seg, 0, dummy, dummy_3d, analysis_node, analysis_sub, static_cast<double>(split_cost), is_fast, true);
 
     data.vertex = level.num_old_vert;
     data.lines = level.linedefs.size();

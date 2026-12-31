@@ -881,8 +881,10 @@ void SeparateSegs(Level &level, Quadtree &tree, Segment &part, Segment *&left_li
 }
 
 // compute the boundary of the list of segs
-static void FindSegListLimits(const Segment *list, MapBoundBox &bbox)
+static void FindSegListLimits(const Level &level, const Segment *list, MapBoundBox &bbox, ExtraBoundBox &bounds_3d)
 {
+  bounds_3d.Clear();
+
   // empty list?
   if (list == nullptr)
   {
@@ -890,6 +892,10 @@ static void FindSegListLimits(const Segment *list, MapBoundBox &bbox)
     bbox.miny = 0;
     bbox.maxx = 4;
     bbox.maxy = 4;
+
+    bounds_3d.AddPoint(bbox.minx, bbox.miny, level.low);
+    bounds_3d.AddPoint(bbox.maxx, bbox.maxy, level.high);
+
     return;
   }
 
@@ -912,6 +918,9 @@ static void FindSegListLimits(const Segment *list, MapBoundBox &bbox)
     bbox.miny = std::min(ly, bbox.miny);
     bbox.maxx = std::max(hx, bbox.maxx);
     bbox.maxy = std::max(hy, bbox.maxy);
+
+    bounds_3d.AddPoint(bbox.minx, bbox.miny, level.low);
+    bounds_3d.AddPoint(bbox.maxx, bbox.maxy, level.high);
   }
 }
 
@@ -1542,8 +1551,8 @@ Subsector *CreateSubsec(Level &level, Quadtree &tree)
   return &sub;
 }
 
-void BuildNodes(Level &level, Segment *list, int depth, MapBoundBox &bounds, Node *&N, Subsector *&S, double split_cost,
-                bool fast, bool analysis)
+void BuildNodes(Level &level, Segment *list, int depth, MapBoundBox &bounds, ExtraBoundBox &bounds_3d, Node *&N, Subsector *&S,
+                double split_cost, bool fast, bool analysis)
 {
   N = nullptr;
   S = nullptr;
@@ -1559,7 +1568,7 @@ void BuildNodes(Level &level, Segment *list, int depth, MapBoundBox &bounds, Nod
   }
 
   // determine bounds of segs
-  FindSegListLimits(list, bounds);
+  FindSegListLimits(level, list, bounds, bounds_3d);
 
   auto tree = Quadtree(list, bounds);
 
@@ -1618,7 +1627,7 @@ void BuildNodes(Level &level, Segment *list, int depth, MapBoundBox &bounds, Nod
   }
 
   // recursively build the left side
-  BuildNodes(level, lefts, depth + 1, node.l.bounds, node.l.node, node.l.subsec, split_cost, fast, analysis);
+  BuildNodes(level, lefts, depth + 1, node.l.bounds, node.l.bounds_3d, node.l.node, node.l.subsec, split_cost, fast, analysis);
 
   if (HAS_BIT(config.debug, DEBUG_BUILDER))
   {
@@ -1626,7 +1635,7 @@ void BuildNodes(Level &level, Segment *list, int depth, MapBoundBox &bounds, Nod
   }
 
   // recursively build the right side
-  BuildNodes(level, rights, depth + 1, node.r.bounds, node.r.node, node.r.subsec, split_cost, fast, analysis);
+  BuildNodes(level, rights, depth + 1, node.r.bounds, node.r.bounds_3d, node.r.node, node.r.subsec, split_cost, fast, analysis);
 
   if (HAS_BIT(config.debug, DEBUG_BUILDER))
   {

@@ -103,6 +103,23 @@ bool CheckLinedefInsideBox(int xmin, int ymin, int xmax, int ymax, int x1, int y
 
 /* ----- reading routines ------------------------------ */
 
+static void ValidateSector(Level &level, Sector &sec)
+{
+  const auto MLI = level.map_light_info;
+  const auto SIT = MLI ? MLI->sun_ignore_tag : 0;
+
+  // TODO: make this generic
+  //  need id24 skydefs info for flatmapping
+  if ((SIT == 0 or SIT != sec.tag)             //
+      and StringCmp(sec.tex_ceil, "F_SKY001")) //
+  {
+    sec.visible_to_sky = true;
+  }
+
+  level.high = std::max(level.high, sec.height_ceil);
+  level.low = std::min(level.low, sec.height_floor);
+}
+
 static void ValidateLinedef(Linedef &line)
 {
   if (line.left && line.right && line.left->sector == line.right->sector)
@@ -211,10 +228,13 @@ static void GetSectors_Doom(WadIO &io, Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
   }
 
-  for (const auto &_ : lump)
+  for (const auto &raw : lump)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_floor = raw.floorh;
+    s.height_ceil = raw.ceilh;
+    s.tag = raw.tag;
+    ValidateSector(level, s);
   }
 }
 
@@ -424,10 +444,13 @@ static void GetSectors_PSXDoom(WadIO &io, Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
   }
 
-  for (const auto &_ : lump)
+  for (const auto &raw : lump)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_floor = raw.floorh;
+    s.height_ceil = raw.ceilh;
+    s.tag = raw.tag;
+    ValidateSector(level, s);
   }
 }
 
@@ -440,10 +463,13 @@ static void GetSectors_PSXFinalDoom(WadIO &io, Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, lump.size());
   }
 
-  for (const auto &_ : lump)
+  for (const auto &raw : lump)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_floor = raw.floorh;
+    s.height_ceil = raw.ceilh;
+    s.tag = raw.tag;
+    ValidateSector(level, s);
   }
 }
 
@@ -584,10 +610,13 @@ static void GetSectors_UDMF(Level &level)
     PrintLine(Log::DEBUG, "[{}] num = {}", __func__, level.udmf_sector.size());
   }
 
-  for (const auto &_ : level.udmf_sector)
+  for (const auto &u_sector : level.udmf_sector)
   {
     auto &s = level.NewSector();
-    s.effects = FX_Sector_None;
+    s.height_floor = u_sector.heightfloor;
+    s.height_ceil = u_sector.heightceiling;
+    s.tag = u_sector.tag;
+    ValidateSector(level, s);
   }
 }
 
@@ -1165,11 +1194,12 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
   if (!level.skip_bsp)
   {
     MapBoundBox dummy;
+    ExtraBoundBox dummy_3d;
     // recursively create nodes
     Segment *seg_list = CreateSegs(level);
     // recursive function T-T
     const auto mark = Benchmarker("BuildNodes");
-    BuildNodes(level, seg_list, 0, dummy, level.root_node, level.root_sub, config.split_cost, config.fast, false);
+    BuildNodes(level, seg_list, 0, dummy, dummy_3d, level.root_node, level.root_sub, config.split_cost, config.fast, false);
   }
 
   if (config.verbose)

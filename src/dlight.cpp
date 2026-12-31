@@ -93,7 +93,7 @@ static void ParseMap(Scanner &s, ConfigDLight &cfg)
     if (StringCaseCmp(prop, "map"))
     {
       s.MustGetToken(TK_IntConst);
-      map.levelnum = s->number;
+      map.levelnum = static_cast<size_t>(s->number);
     }
     else if (StringCaseCmp(prop, "sun_ignore_tag"))
     {

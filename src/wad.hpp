@@ -45,7 +45,7 @@ struct WadLump
 {
   int32_t pos;
   int32_t size;
-  char name[8];
+  char name[WAD_LUMP_NAME];
 } PACKEDATTR;
 
 static_size(WadHeader, 12);

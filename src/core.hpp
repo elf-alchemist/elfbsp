@@ -500,9 +500,9 @@ struct MapSidedefDoom
 {
   int16_t x_offset;
   int16_t y_offset;
-  char upper_tex[8];
-  char lower_tex[8];
-  char mid_tex[8];
+  char upper_tex[WAD_LUMP_NAME];
+  char lower_tex[WAD_LUMP_NAME];
+  char mid_tex[WAD_LUMP_NAME];
   uint16_t sector;
 } PACKEDATTR;
 
@@ -510,8 +510,8 @@ struct MapSectorDoom
 {
   int16_t floorh;
   int16_t ceilh;
-  char floor_tex[8];
-  char ceil_tex[8];
+  char floor_tex[WAD_LUMP_NAME];
+  char ceil_tex[WAD_LUMP_NAME];
   uint16_t light;
   uint16_t type;
   uint16_t tag;
@@ -557,8 +557,8 @@ struct MapSectorPSXDoom
 {
   int16_t floorh;
   int16_t ceilh;
-  char floor_tex[8];
-  char ceil_tex[8];
+  char floor_tex[WAD_LUMP_NAME];
+  char ceil_tex[WAD_LUMP_NAME];
   uint8_t light;
   uint8_t color;
   uint16_t special;
@@ -752,14 +752,6 @@ constexpr auto LIMIT_GL_SEG = Limits<uint16_t>::max();
 constexpr auto LIMIT_BMAP_INDEX_VANILLA = Limits<int16_t>::max();
 constexpr auto LIMIT_BMAP_INDEX = Limits<uint16_t>::max();
 
-struct MapBoundBox
-{
-  int16_t maxy;
-  int16_t miny;
-  int16_t minx;
-  int16_t maxx;
-} PACKEDATTR;
-
 // Fail way earlier
 #define static_size(x, y) static_assert(sizeof(x) == (y), "Size mismatch for '" #x "'. Should be " #y ".")
 
@@ -782,8 +774,6 @@ static_size(MapSidedefPSXFinalDoom, 12);
 static_size(MapThingDoom64, 14);
 static_size(MapLinedefDoom64, 16);
 static_size(MapSectorDoom64, 24);
-
-static_size(MapBoundBox, 8);
 
 //
 // LineDef attributes.
@@ -1084,6 +1074,46 @@ enum ThingOptionsUniversal : uint32_t
 };
 
 //
+// Bounds boxes
+//
+
+struct MapBoundBox
+{
+  int16_t maxy; // BOXTOP
+  int16_t miny; // BOXBOTTOM
+  int16_t minx; // BOXLEFT
+  int16_t maxx; // BOXRIGHT
+} PACKEDATTR;
+
+static_size(MapBoundBox, 8);
+
+struct ExtraBoundBox
+{
+  double min_x = Limits<double>::infinity();
+  double min_y = Limits<double>::infinity();
+  double min_z = Limits<double>::infinity();
+  double max_x = -Limits<double>::infinity();
+  double max_y = -Limits<double>::infinity();
+  double max_z = -Limits<double>::infinity();
+
+  void AddPoint(double x, double y, double z)
+  {
+    this->min_x = std::min(x, this->min_x);
+    this->min_y = std::min(y, this->min_y);
+    this->min_z = std::min(z, this->min_z);
+    this->max_x = std::max(x, this->max_x);
+    this->max_y = std::max(y, this->max_y);
+    this->max_z = std::max(z, this->max_z);
+  }
+
+  void Clear()
+  {
+    this->min_x = this->min_y = this->min_z = Limits<double>::infinity();
+    this->max_x = this->max_y = this->max_z = -Limits<double>::infinity();
+  }
+};
+
+//
 // Node Build Information Structure
 //
 
@@ -1128,6 +1158,7 @@ struct BuildInfo
 };
 
 extern BuildInfo config;
+extern struct ConfigDLight dlight;
 
 constexpr const char PRINT_HELP[] = "\n"
                                     "Usage: elfbsp [options...] FILE...\n"
