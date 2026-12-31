@@ -24,6 +24,7 @@
 #pragma once
 
 #include "core.hpp"
+#include "dlight.hpp"
 #include "wad.hpp"
 
 #include <memory>
@@ -101,6 +102,8 @@ struct Sector
 
   double height_ceil = Limits<double>::min();
   double height_floor = Limits<double>::max();
+
+  int32_t tag = 0;
 
   char tex_ceil[WAD_LUMP_NAME] = "-";
   char tex_floor[WAD_LUMP_NAME] = "-";
@@ -460,6 +463,8 @@ struct Level
 
   // Upper and lower geometry bounds
   double high, low;
+
+  const MapLightInfo *map_light_info;
 
   PolyObject po;
 

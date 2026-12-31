@@ -105,16 +105,16 @@ bool CheckLinedefInsideBox(int xmin, int ymin, int xmax, int ymax, int x1, int y
 
 static void ValidateSector(Level &level, Sector &sec)
 {
+  const auto MLI = level.map_light_info;
+  const auto SIT = MLI ? MLI->sun_ignore_tag : 0;
+
   // TODO: make this generic
-  //  need lightmap config parsing
   //  need id24 skydefs info for flatmapping
-  if (StringCmp(sec.tex_ceil, "F_SKY001"))
+  if ((SIT == 0 or SIT != sec.tag)             //
+      and StringCmp(sec.tex_ceil, "F_SKY001")) //
   {
     sec.visible_to_sky = true;
   }
-
-  // TODO: also do sunIgnoreTag
-  //  need config parsing for that too
 
   level.high = std::max(level.high, sec.height_ceil);
   level.low = std::min(level.low, sec.height_floor);
@@ -233,6 +233,7 @@ static void GetSectors_Doom(WadIO &io, Level &level)
     auto &s = level.NewSector();
     s.height_floor = raw.floorh;
     s.height_ceil = raw.ceilh;
+    s.tag = raw.tag;
     ValidateSector(level, s);
   }
 }
@@ -448,6 +449,7 @@ static void GetSectors_PSXDoom(WadIO &io, Level &level)
     auto &s = level.NewSector();
     s.height_floor = raw.floorh;
     s.height_ceil = raw.ceilh;
+    s.tag = raw.tag;
     ValidateSector(level, s);
   }
 }
@@ -466,6 +468,7 @@ static void GetSectors_PSXFinalDoom(WadIO &io, Level &level)
     auto &s = level.NewSector();
     s.height_floor = raw.floorh;
     s.height_ceil = raw.ceilh;
+    s.tag = raw.tag;
     ValidateSector(level, s);
   }
 }
@@ -612,6 +615,7 @@ static void GetSectors_UDMF(Level &level)
     auto &s = level.NewSector();
     s.height_floor = u_sector.heightfloor;
     s.height_ceil = u_sector.heightceiling;
+    s.tag = u_sector.tag;
     ValidateSector(level, s);
   }
 }

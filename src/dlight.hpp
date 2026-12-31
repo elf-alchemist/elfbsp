@@ -29,6 +29,8 @@
 
 #pragma once
 
+#include "core.hpp"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -60,7 +62,7 @@ struct ActorLightInfo
 
 struct MapLightInfo
 {
-  int32_t levelnum = -1; // ZDoom style
+  size_t levelnum = NO_INDEX; // ZDoom style
   int32_t sun_ignore_tag = 0;
   double sun_direction[3] = {0.0, 0.0, 0.0};
   double sun_color[3] = {0.0, 0.0, 0.0};

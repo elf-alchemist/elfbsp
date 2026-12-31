@@ -1158,6 +1158,7 @@ struct BuildInfo
 };
 
 extern BuildInfo config;
+extern struct ConfigDLight dlight;
 
 constexpr const char PRINT_HELP[] = "\n"
                                     "Usage: elfbsp [options...] FILE...\n"
