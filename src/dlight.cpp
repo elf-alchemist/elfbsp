@@ -73,6 +73,13 @@ static std::vector<std::string> SplitDelimitedString(const std::string &str, cha
   return split_up_string;
 }
 
+inline static double GetFloat(Scanner &s)
+{
+  const bool neg = s.CheckToken('-');
+  s.MustGetToken(TK_FloatConst);
+  return neg ? -s->decimal : s->decimal;
+}
+
 static void ParseMap(Scanner &s, ConfigDLight &cfg)
 {
   MapLightInfo map;
@@ -145,23 +152,19 @@ static void ParseActor(Scanner &s, ConfigDLight &cfg)
     }
     else if (StringCaseCmp(prop, "height"))
     {
-      s.MustGetToken(TK_IntConst);
-      actor.height = s->number;
+      actor.height = GetFloat(s);
     }
     else if (StringCaseCmp(prop, "radius"))
     {
-      s.MustGetToken(TK_IntConst);
-      actor.radius = s->number;
+      actor.radius = GetFloat(s);
     }
     else if (StringCaseCmp(prop, "intensity"))
     {
-      s.MustGetToken(TK_IntConst);
-      actor.intensity = s->number;
+      actor.intensity = GetFloat(s);
     }
     else if (StringCaseCmp(prop, "falloff"))
     {
-      s.MustGetToken(TK_IntConst);
-      actor.falloff = s->number;
+      actor.falloff = GetFloat(s);
     }
     else if (StringCaseCmp(prop, "ceiling"))
     {
@@ -211,27 +214,30 @@ static void ParseSurface(Scanner &s, ConfigDLight &cfg)
     }
     else if (StringCaseCmp(prop, "falloff"))
     {
-      surf.falloff = s->number;
+      surf.falloff = GetFloat(s);
     }
     else if (StringCaseCmp(prop, "intensity"))
     {
-      surf.intensity = s->number;
+      surf.intensity = GetFloat(s);
     }
     else if (StringCaseCmp(prop, "distance"))
     {
-      surf.distance = s->number;
+      surf.distance = GetFloat(s);
     }
     else if (StringCaseCmp(prop, "bIgnoreCeiling"))
     {
-      surf.ignore_ceiling = true;
+      s.MustGetToken(TK_IntConst);
+      surf.ignore_ceiling = s->boolean;
     }
     else if (StringCaseCmp(prop, "bIgnoreFloor"))
     {
-      surf.ignore_floor = true;
+      s.MustGetToken(TK_IntConst);
+      surf.ignore_floor = s->boolean;
     }
     else if (StringCaseCmp(prop, "bNoCenterPoint"))
     {
-      surf.no_center_point = true;
+      s.MustGetToken(TK_IntConst);
+      surf.no_center_point = s->boolean;
     }
     else
     {
@@ -284,34 +290,36 @@ void ConfigDLight::Parse(const std::string &filepath)
     }
   }
 
-  // debug
-  PrintLine(Log::NORMAL, "[{}] Loaded MapLightInfo:", __func__);
+  size_t i = 0;
   for (auto &a : this->maps)
   {
+    PrintLine(Log::NORMAL, "[{}] MapLightInfo: {}", __func__, i++);
     PrintLine(Log::NORMAL, "[{}] * Level Num: {}", __func__, a.levelnum);
     PrintLine(Log::NORMAL, "[{}] * Sun Ignore Tag: {}", __func__, a.sun_ignore_tag);
-    PrintLine(Log::NORMAL, "[{}] * Sun Color: #{:2X}{:2X}{:2X}", __func__, static_cast<int32_t>(a.sun_color[0] * 255),
+    PrintLine(Log::NORMAL, "[{}] * Sun Color: #{:02X}{:02X}{:02X}", __func__, static_cast<int32_t>(a.sun_color[0] * 255),
               static_cast<int32_t>(a.sun_color[1] * 255), static_cast<int32_t>(a.sun_color[2] * 255));
     PrintLine(Log::NORMAL, "[{}] * Sun direction: ({}, {}, {})", __func__, a.sun_direction[0], a.sun_direction[1],
               a.sun_direction[2]);
   }
 
-  PrintLine(Log::NORMAL, "[{}] Loaded ActorLightInfo:", __func__);
+  size_t j = 0;
   for (auto &a : this->actors)
   {
+    PrintLine(Log::NORMAL, "[{}] ActorLightInfo: {}", __func__, j++);
     PrintLine(Log::NORMAL, "[{}] * Editor Number: {}", __func__, a.ednum);
     PrintLine(Log::NORMAL, "[{}] * Height: {}", __func__, a.height);
     PrintLine(Log::NORMAL, "[{}] * Radius: {}", __func__, a.radius);
     PrintLine(Log::NORMAL, "[{}] * Intensity: {}", __func__, a.intensity);
     PrintLine(Log::NORMAL, "[{}] * Falloff: {}", __func__, a.falloff);
     PrintLine(Log::NORMAL, "[{}] * Ceiling: {}", __func__, a.is_ceiling);
-    PrintLine(Log::NORMAL, "[{}] * RGB: #{:2X}{:2X}{:2X}", __func__, static_cast<int32_t>(a.rgb[0] * 255),
+    PrintLine(Log::NORMAL, "[{}] * RGB: #{:02X}{:02X}{:02X}", __func__, static_cast<int32_t>(a.rgb[0] * 255),
               static_cast<int32_t>(a.rgb[1] * 255), static_cast<int32_t>(a.rgb[2] * 255));
   }
 
-  PrintLine(Log::NORMAL, "[{}] Loaded SurfaceLightInfo:", __func__);
+  size_t k = 0;
   for (auto &a : this->surfaces)
   {
+    PrintLine(Log::NORMAL, "[{}] SurfaceLightInfo: {}", __func__, k++);
     PrintLine(Log::NORMAL, "[{}] * Tag: {}", __func__, a.tag);
     PrintLine(Log::NORMAL, "[{}] * Cone Outer: {}", __func__, a.cone_outer);
     PrintLine(Log::NORMAL, "[{}] * Cone Inner: {}", __func__, a.cone_inner);
