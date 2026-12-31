@@ -270,6 +270,7 @@ struct NodeChild
 
   // child bounding box
   MapBoundBox bounds;
+  ExtraBoundBox bounds_3d;
 };
 
 struct Node
