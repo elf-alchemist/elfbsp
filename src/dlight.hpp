@@ -4,7 +4,7 @@
 //
 //------------------------------------------------------------------------------
 //
-//  Copyright 2027      Guilherme Miranda
+//  Copyright 2026-2027 Guilherme Miranda
 //  Copyright 2013-2014 Samuel Villarreal
 //
 // This software is provided 'as-is', without any express or implied
