@@ -30,14 +30,16 @@
 
 #include "math.hpp"
 
+#include <cstdint>
+
 [[nodiscard]]
-Vector3 MultiplyBy(Vector3 &vec, double a)
+Vector3 MultiplyBy(const Vector3 &vec, double a)
 {
   return Vector3(vec.x * a, vec.y * a, vec.z * a);
 }
 
 [[nodiscard]]
-Vector3 DeltaOf(Vector3 &a, Vector3 &b)
+Vector3 DeltaOf(const Vector3 &a, const Vector3 &b)
 {
   return Vector3(a.x - b.x, a.x - b.x, a.x - b.x);
 }
@@ -55,17 +57,13 @@ Vector3 CrossProduct(const Vector3 &a, const Vector3 &b)
 }
 
 [[nodiscard]]
-int32_t RoundPowerOfTwo(int32_t x)
+uint32_t RoundPowerOfTwo(const uint32_t x)
 {
-  int32_t mask = 1;
+  uint32_t mask = 1;
 
   while (mask < 0x40000000)
   {
-    if (x == mask || (x & (mask - 1)) == x)
-    {
-      return mask;
-    }
-
+    if (x <= mask) return mask;
     mask <<= 1;
   }
 
@@ -76,12 +74,12 @@ int32_t RoundPowerOfTwo(int32_t x)
 // Vector3
 //
 
-Vector3::Vector3(double _x, double _y, double _z)
+Vector3::Vector3(const double _x, const double _y, const double _z)
 {
   this->Set(_x, _y, _z);
 };
 
-void Vector3::Set(double _x, double _y, double _z)
+void Vector3::Set(const double _x, const double _y, const double _z)
 {
   this->x = _x;
   this->y = _y;
@@ -108,7 +106,7 @@ Vector3 &Vector3::Normalize()
 }
 
 [[nodiscard]]
-Vector3 &Vector3::ScaleBy(double a)
+Vector3 &Vector3::ScaleBy(const double a)
 {
   this->x *= a;
   this->y *= a;

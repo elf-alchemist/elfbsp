@@ -30,7 +30,9 @@
 //
 
 #pragma once
+
 #include <cmath>
+#include <cstdint>
 
 struct Vector3
 {
