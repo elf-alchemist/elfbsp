@@ -599,8 +599,8 @@ Segment *CreateSegs(Level &level);
 // and '*N' is the new node (and '*S' is set to nullptr).  Normally
 // returns BUILD_OK.
 
-void BuildNodes(Level &level, Segment *seg_list, int depth, MapBoundBox &bounds, Node *&N, Subsector *&S, double split_cost,
-                bool fast, bool analysis);
+void BuildNodes(Level &level, Segment *list, int depth, MapBoundBox &bounds, ExtraBoundBox &bounds_3d, Node *&N, Subsector *&S,
+                double split_cost, bool fast, bool analysis);
 
 // compute the height of the bsp tree, starting at 'node'.
 size_t ComputeBspHeight(const Node *node);

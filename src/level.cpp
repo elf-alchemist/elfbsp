@@ -1194,11 +1194,12 @@ BuildResult BuildLevel(WadIO &io, Level &level, std::string_view filename)
   if (!level.skip_bsp)
   {
     MapBoundBox dummy;
+    ExtraBoundBox dummy_3d;
     // recursively create nodes
     Segment *seg_list = CreateSegs(level);
     // recursive function T-T
     const auto mark = Benchmarker("BuildNodes");
-    BuildNodes(level, seg_list, 0, dummy, level.root_node, level.root_sub, config.split_cost, config.fast, false);
+    BuildNodes(level, seg_list, 0, dummy, dummy_3d, level.root_node, level.root_sub, config.split_cost, config.fast, false);
   }
 
   if (config.verbose)
