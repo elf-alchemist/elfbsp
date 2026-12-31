@@ -63,6 +63,7 @@ add_subdirectory(library/scanner SYSTEM)
 add_executable(${PROJECT_NAME}
   src/blockmap.cpp
   src/bsp.cpp
+  src/dlight.cpp
   src/info.cpp
   src/level.cpp
   src/local.cpp

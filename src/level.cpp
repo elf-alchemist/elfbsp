@@ -156,6 +156,8 @@ static bool IsDoomEdNumAllowed(DoomEdNum doomednum)
   case ZDoom_PolyObj_SpawnCrush:
   case ZDoom_PolyObj_SpawnHurt:
     return true;
+  case NoEdNum:
+    return false;
   }
 
   return false;

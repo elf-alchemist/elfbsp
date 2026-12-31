@@ -295,6 +295,7 @@ enum Debug : uint32_t
   DEBUG_SUBSEC = BIT(12),
   DEBUG_WAD = BIT(13),
   DEBUG_PVS = BIT(14),
+  DEBUG_DLIGHT = BIT(15),
 };
 
 //
@@ -349,7 +350,7 @@ inline constexpr std::string_view VERSION_INFO = PROJECT_NAME " version " PROJEC
 inline int32_t StringCaseCmp(const char *s1, const char *s2)
 {
   SYS_ASSERT(s1 && s2);
-  return strcasecmp(s1, s2);
+  return strcasecmp(s1, s2) == 0;
 }
 
 //
@@ -1043,6 +1044,8 @@ enum SectorEffects : uint8_t
 
 enum DoomEdNum : int16_t
 {
+  NoEdNum = -1,
+
   // -JL- ZDoom polyobj thing types
   ZDoom_PolyObj_Anchor = 9300,
   ZDoom_PolyObj_Spawn = 9301,
