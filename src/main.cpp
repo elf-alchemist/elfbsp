@@ -455,6 +455,10 @@ static bool ProcessDebugParam(std::string_view param, uint32_t &debug)
   {
     debug |= DEBUG_PVS;
   }
+  else if (param == "--debug-dlight")
+  {
+    debug |= DEBUG_DLIGHT;
+  }
 
   return debug != 0;
 }

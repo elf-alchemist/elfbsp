@@ -295,6 +295,7 @@ enum Debug : uint32_t
   DEBUG_SUBSEC = BIT(12),
   DEBUG_WAD = BIT(13),
   DEBUG_PVS = BIT(14),
+  DEBUG_DLIGHT = BIT(15),
 };
 
 //

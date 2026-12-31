@@ -290,46 +290,51 @@ void ConfigDLight::Parse(const std::string &filepath)
     }
   }
 
-  size_t i = 0;
-  for (auto &a : this->maps)
+  if (not HAS_BIT(config.debug, DEBUG_DLIGHT))
   {
-    PrintLine(Log::NORMAL, "[{}] MapLightInfo: {}", __func__, i++);
-    PrintLine(Log::NORMAL, "[{}] * Level Num: {}", __func__, a.levelnum);
-    PrintLine(Log::NORMAL, "[{}] * Sun Ignore Tag: {}", __func__, a.sun_ignore_tag);
-    PrintLine(Log::NORMAL, "[{}] * Sun Color: #{:02X}{:02X}{:02X}", __func__, static_cast<int32_t>(a.sun_color[0] * 255),
-              static_cast<int32_t>(a.sun_color[1] * 255), static_cast<int32_t>(a.sun_color[2] * 255));
-    PrintLine(Log::NORMAL, "[{}] * Sun direction: ({}, {}, {})", __func__, a.sun_direction[0], a.sun_direction[1],
-              a.sun_direction[2]);
+    return;
+  }
+
+  size_t i = 0;
+  for (auto &map : this->maps)
+  {
+    PrintLine(Log::DEBUG, "[{}] MapLightInfo: {}", __func__, i++);
+    PrintLine(Log::DEBUG, "[{}] * Level Num: {}", __func__, map.levelnum);
+    PrintLine(Log::DEBUG, "[{}] * Sun Ignore Tag: {}", __func__, map.sun_ignore_tag);
+    PrintLine(Log::DEBUG, "[{}] * Sun Color: #{:02X}{:02X}{:02X}", __func__, static_cast<int32_t>(map.sun_color[0] * 255),
+              static_cast<int32_t>(map.sun_color[1] * 255), static_cast<int32_t>(map.sun_color[2] * 255));
+    PrintLine(Log::DEBUG, "[{}] * Sun direction: ({}, {}, {})", __func__, map.sun_direction[0], map.sun_direction[1],
+              map.sun_direction[2]);
   }
 
   size_t j = 0;
-  for (auto &a : this->actors)
+  for (auto &actor : this->actors)
   {
-    PrintLine(Log::NORMAL, "[{}] ActorLightInfo: {}", __func__, j++);
-    PrintLine(Log::NORMAL, "[{}] * Editor Number: {}", __func__, a.ednum);
-    PrintLine(Log::NORMAL, "[{}] * Height: {}", __func__, a.height);
-    PrintLine(Log::NORMAL, "[{}] * Radius: {}", __func__, a.radius);
-    PrintLine(Log::NORMAL, "[{}] * Intensity: {}", __func__, a.intensity);
-    PrintLine(Log::NORMAL, "[{}] * Falloff: {}", __func__, a.falloff);
-    PrintLine(Log::NORMAL, "[{}] * Ceiling: {}", __func__, a.is_ceiling);
-    PrintLine(Log::NORMAL, "[{}] * RGB: #{:02X}{:02X}{:02X}", __func__, static_cast<int32_t>(a.rgb[0] * 255),
-              static_cast<int32_t>(a.rgb[1] * 255), static_cast<int32_t>(a.rgb[2] * 255));
+    PrintLine(Log::DEBUG, "[{}] ActorLightInfo: {}", __func__, j++);
+    PrintLine(Log::DEBUG, "[{}] * Editor Number: {}", __func__, actor.ednum);
+    PrintLine(Log::DEBUG, "[{}] * Height: {}", __func__, actor.height);
+    PrintLine(Log::DEBUG, "[{}] * Radius: {}", __func__, actor.radius);
+    PrintLine(Log::DEBUG, "[{}] * Intensity: {}", __func__, actor.intensity);
+    PrintLine(Log::DEBUG, "[{}] * Falloff: {}", __func__, actor.falloff);
+    PrintLine(Log::DEBUG, "[{}] * Ceiling: {}", __func__, actor.is_ceiling);
+    PrintLine(Log::DEBUG, "[{}] * RGB: #{:02X}{:02X}{:02X}", __func__, static_cast<int32_t>(actor.rgb[0] * 255),
+              static_cast<int32_t>(actor.rgb[1] * 255), static_cast<int32_t>(actor.rgb[2] * 255));
   }
 
   size_t k = 0;
-  for (auto &a : this->surfaces)
+  for (auto &surf : this->surfaces)
   {
-    PrintLine(Log::NORMAL, "[{}] SurfaceLightInfo: {}", __func__, k++);
-    PrintLine(Log::NORMAL, "[{}] * Tag: {}", __func__, a.tag);
-    PrintLine(Log::NORMAL, "[{}] * Cone Outer: {}", __func__, a.cone_outer);
-    PrintLine(Log::NORMAL, "[{}] * Cone Inner: {}", __func__, a.cone_inner);
-    PrintLine(Log::NORMAL, "[{}] * Falloff: {}", __func__, a.falloff);
-    PrintLine(Log::NORMAL, "[{}] * Intensity: {}", __func__, a.intensity);
-    PrintLine(Log::NORMAL, "[{}] * Distance: {}", __func__, a.distance);
-    PrintLine(Log::NORMAL, "[{}] * Ignore Floor: {}", __func__, a.ignore_floor);
-    PrintLine(Log::NORMAL, "[{}] * Ignore Ceiling: {}", __func__, a.ignore_ceiling);
-    PrintLine(Log::NORMAL, "[{}] * No Center Point: {}", __func__, a.no_center_point);
-    PrintLine(Log::NORMAL, "[{}] * RGB: #{:02X}{:02X}{:02X}", __func__, static_cast<int32_t>(a.rgb[0] * 255),
-              static_cast<int32_t>(a.rgb[1] * 255), static_cast<int32_t>(a.rgb[2] * 255));
+    PrintLine(Log::DEBUG, "[{}] SurfaceLightInfo: {}", __func__, k++);
+    PrintLine(Log::DEBUG, "[{}] * Tag: {}", __func__, surf.tag);
+    PrintLine(Log::DEBUG, "[{}] * Cone Outer: {}", __func__, static_cast<int32_t>(surf.cone_outer * 180));
+    PrintLine(Log::DEBUG, "[{}] * Cone Inner: {}", __func__, static_cast<int32_t>(surf.cone_inner * 180));
+    PrintLine(Log::DEBUG, "[{}] * Falloff: {}", __func__, surf.falloff);
+    PrintLine(Log::DEBUG, "[{}] * Intensity: {}", __func__, surf.intensity);
+    PrintLine(Log::DEBUG, "[{}] * Distance: {}", __func__, surf.distance);
+    PrintLine(Log::DEBUG, "[{}] * Ignore Floor: {}", __func__, surf.ignore_floor);
+    PrintLine(Log::DEBUG, "[{}] * Ignore Ceiling: {}", __func__, surf.ignore_ceiling);
+    PrintLine(Log::DEBUG, "[{}] * No Center Point: {}", __func__, surf.no_center_point);
+    PrintLine(Log::DEBUG, "[{}] * RGB: #{:02X}{:02X}{:02X}", __func__, static_cast<int32_t>(surf.rgb[0] * 255),
+              static_cast<int32_t>(surf.rgb[1] * 255), static_cast<int32_t>(surf.rgb[2] * 255));
   }
 }
