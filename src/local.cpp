@@ -217,8 +217,6 @@ static MapFormat LevelFormat(WadIO &io, const Level &level)
 
 Level::Level(WadIO &io, size_t i)
 {
-  constexpr std::string_view format_name[] = {"ERROR", "Doom", "Hexen", "PSX Doom", "PSX Final Doom", "Doom64", "UDMF"};
-
   auto &ml = this->lumps;
 
   ml.label = i;
@@ -243,11 +241,30 @@ Level::Level(WadIO &io, size_t i)
 
   this->map_format = LevelFormat(io, *this);
 
-  if (HAS_BIT(config.debug, DEBUG_WAD))
+  io.MD5_Init();
+  if (ml.HasTextMap())
   {
-    const auto f = static_cast<size_t>(this->map_format);
-    PrintLine(Log::DEBUG, "[{}] Detected level: {} ({}) [Lump num: {}]", __func__, io.LumpName(i), format_name[f], i);
+    io.MD5_UpdateLump(ml.textmap);
   }
+  else
+  {
+    io.MD5_UpdateLump(ml.label);
+    io.MD5_UpdateLump(ml.things);
+    io.MD5_UpdateLump(ml.linedefs);
+    io.MD5_UpdateLump(ml.sidedefs);
+    io.MD5_UpdateLump(ml.sectors);
+  }
+
+  if (ml.HasBehavior()) io.MD5_UpdateLump(ml.behavior);
+  if (ml.HasMacros()) io.MD5_UpdateLump(ml.macros);
+
+  const char *str = io.MD5_Finish();
+
+  constexpr std::string_view mf[] = {"ERROR", "Doom", "Hexen", "PSX Doom", "PSX Final Doom", "Doom64", "UDMF"};
+  const auto f = static_cast<size_t>(this->map_format);
+
+  PrintLine(Log::NORMAL, "[{}] Detected: {} ({})", __func__, io.LumpName(i), mf[f]);
+  PrintLine(Log::NORMAL, "[{}] Checksum: {} [Lump num: {}]", __func__, str, i);
 }
 
 Vertex &Level::SafeLookupVertex(size_t num, size_t num_line) const

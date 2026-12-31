@@ -770,8 +770,6 @@ static bool LoadLevel(WadIO &io, Level &level)
 
   level.overflows = false;
 
-  PrintLine(Log::NORMAL, "[{}] Reading {}", __func__, LEV);
-
   // Ordering is important
   switch (level.map_format)
   {

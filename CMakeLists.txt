@@ -60,6 +60,11 @@ FetchContent_MakeAvailable(zlib-ng)
 
 add_subdirectory(library/scanner SYSTEM)
 
+add_library(md5 STATIC
+  library/md5/md5.c
+  library/md5/md5.h
+)
+
 add_executable(${PROJECT_NAME}
   src/blockmap.cpp
   src/bsp.cpp
@@ -190,7 +195,10 @@ _checked_add_compile_option(-Wold-style-cast)
 # The reject builder uses standard C++ threads, which some platforms need a flag for.
 find_package(Threads REQUIRED)
 
+target_include_directories(${PROJECT_NAME} PRIVATE library/md5)
+
 target_link_libraries(${PROJECT_NAME} PRIVATE
+  md5
   scanner
   zlib-ng::zlib
   Threads::Threads
@@ -198,7 +206,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 # Actually apply the collected COMMON_COMPILE_OPTIONS / COMMON_LINK_OPTIONS.
 # Must come after every _checked_add_* call and after the targets exist.
-target_settings(${PROJECT_NAME} scanner)
+target_settings(${PROJECT_NAME} scanner md5)
 target_errors(${PROJECT_NAME})
 
 if(ENABLE_LTO)
