@@ -56,20 +56,6 @@ Vector3 CrossProduct(const Vector3 &a, const Vector3 &b)
   return Vector3((b.z * a.y) - (a.z * b.y), (b.x * a.z) - (a.x * b.z), (a.x * b.y) - (b.x * a.y));
 }
 
-[[nodiscard]]
-uint32_t RoundPowerOfTwo(const uint32_t x)
-{
-  uint32_t mask = 1;
-
-  while (mask < 0x40000000)
-  {
-    if (x <= mask) return mask;
-    mask <<= 1;
-  }
-
-  return x;
-}
-
 //
 // Vector3
 //
