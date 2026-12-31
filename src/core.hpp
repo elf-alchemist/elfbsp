@@ -1109,7 +1109,7 @@ struct BuildInfo
 
   MapFormat assumed_map_format = MapFormat::Invalid;
   BspFormat bsp_format = BspFormat::XNOD;
-  GlBspFormat glbsp_format = GlBspFormat::V2;
+  GlBspFormat glbsp_format = GlBspFormat::None;
   BlockMapFormat bmap_format = BlockMapFormat::DoomBSP;
   bool fast = false;     // use a faster method to pick nodes
   bool verbose = false;  // this affects how some messages are shown
