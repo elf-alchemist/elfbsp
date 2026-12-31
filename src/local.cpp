@@ -22,6 +22,7 @@
 //------------------------------------------------------------------------------
 
 #include <algorithm>
+#include <charconv>
 
 #include "core.hpp"
 #include "local.hpp"
