@@ -23,6 +23,7 @@
 #pragma once
 
 #include "core.hpp"
+
 #include <fstream>
 #include <string_view>
 #include <vector>
@@ -67,6 +68,13 @@ private:
   WadHeader write_header;
   std::vector<WadLump> write_directory;
   bool directory_written = false;
+
+  // MD5
+  struct MD5Context *md5_ctx;
+  byte md5_digest[16];
+  std::string md5_string;
+
+  // Zlib
   bool zlib_init = false;
   zng_stream zout_stream;
   byte zout_buffer[8192];
@@ -115,6 +123,11 @@ public:
     this->AddToLumpZ(&value, sizeof(value));
     return *this;
   }
+
+  // MD5 hashsum support
+  void MD5_Init();
+  void MD5_UpdateLump(size_t lump_index);
+  [[nodiscard]] const char *MD5_Finish();
 
   // Zlib compression support
   void Begin_Zlib();

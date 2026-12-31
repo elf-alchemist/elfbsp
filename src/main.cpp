@@ -447,10 +447,6 @@ static bool ProcessDebugParam(std::string_view param, uint32_t &debug)
   {
     debug |= DEBUG_SUBSEC;
   }
-  else if (param == "--debug-wad")
-  {
-    debug |= DEBUG_WAD;
-  }
   else if (param == "--debug-pvs")
   {
     debug |= DEBUG_PVS;

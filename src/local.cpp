@@ -22,6 +22,7 @@
 //------------------------------------------------------------------------------
 
 #include <algorithm>
+#include <charconv>
 
 #include "core.hpp"
 #include "local.hpp"
@@ -215,10 +216,45 @@ static MapFormat LevelFormat(WadIO &io, const Level &level)
   return MapFormat::Invalid;
 }
 
+// Copyright (C) 2006-2026 Odamex Team
+[[nodiscard]] static bool ReadMapNumber(std::string_view name, size_t &pos, size_t &out)
+{
+  const auto res = std::from_chars(name.data() + pos, name.end(), out);
+  if (res.ec != std::errc()) return false;
+  pos = static_cast<size_t>(res.ptr - name.data());
+  return true;
+}
+
+// Copyright (C) 2006-2026 Odamex Team
+[[nodiscard]] static bool ParseExMy(std::string_view name, size_t &E, size_t &M)
+{
+  size_t pos = 1;
+  if (name.empty() or toupper(name[0]) != 'E') return false;
+  if (!ReadMapNumber(name, pos, E)) return false;
+  if (pos >= name.length() or toupper(name[pos]) != 'M') return false;
+  pos++;
+  return ReadMapNumber(name, pos, M) && pos == name.length();
+}
+
+// Copyright (C) 2006-2026 Odamex Team
+[[nodiscard]] static bool ParseMAPxy(std::string_view name, size_t &M)
+{
+  size_t pos = 3;
+  if (name.length() < pos or CToUpper(name[0]) != 'M' or CToUpper(name[1]) != 'A' or CToUpper(name[2]) != 'P') return false;
+  return ReadMapNumber(name, pos, M) && pos == name.length();
+}
+
+[[nodiscard]]
+static size_t LevelNum(const std::string_view name)
+{
+  size_t episode, map;
+  if (ParseMAPxy(name, map)) return map;
+  if (ParseExMy(name, episode, map)) return ((episode - 1) * 10) + map;
+  return NO_INDEX;
+}
+
 Level::Level(WadIO &io, size_t i)
 {
-  constexpr std::string_view format_name[] = {"ERROR", "Doom", "Hexen", "PSX Doom", "PSX Final Doom", "Doom64", "UDMF"};
-
   auto &ml = this->lumps;
 
   ml.label = i;
@@ -242,12 +278,32 @@ Level::Level(WadIO &io, size_t i)
   ml.scripts = io.LevelLookupLump(i, "SCRIPTS");
 
   this->map_format = LevelFormat(io, *this);
+  const auto f = static_cast<size_t>(this->map_format);
 
-  if (HAS_BIT(config.debug, DEBUG_WAD))
+  const auto map_name = io.LumpName(ml.label);
+  this->level_num = LevelNum(map_name);
+
+  io.MD5_Init();
+  if (ml.HasTextMap())
   {
-    const auto f = static_cast<size_t>(this->map_format);
-    PrintLine(Log::DEBUG, "[{}] Detected level: {} ({}) [Lump num: {}]", __func__, io.LumpName(i), format_name[f], i);
+    io.MD5_UpdateLump(ml.textmap);
   }
+  else
+  {
+    io.MD5_UpdateLump(ml.label);
+    io.MD5_UpdateLump(ml.things);
+    io.MD5_UpdateLump(ml.linedefs);
+    io.MD5_UpdateLump(ml.sidedefs);
+    io.MD5_UpdateLump(ml.sectors);
+  }
+  if (ml.HasBehavior()) io.MD5_UpdateLump(ml.behavior);
+  if (ml.HasMacros()) io.MD5_UpdateLump(ml.macros);
+  const char *digest = io.MD5_Finish();
+
+  constexpr std::string_view format_names[] = {"ERROR", "Doom", "Hexen", "PSX Doom", "PSX Final Doom", "Doom64", "UDMF"};
+
+  PrintLine(Log::NORMAL, "[{}] Detected: {} ({})", __func__, map_name, format_names[f]);
+  PrintLine(Log::NORMAL, "[{}] MD5 Checksum: {} [Level num: {}] [Lump num: {}]", __func__, digest, this->level_num, ml.label);
 }
 
 Vertex &Level::SafeLookupVertex(size_t num, size_t num_line) const

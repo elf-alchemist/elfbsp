@@ -22,6 +22,11 @@
 #include "wad.hpp"
 #include "core.hpp"
 
+extern "C"
+{
+#include <md5.h>
+}
+
 #include <cstdio>
 #include <string_view>
 
@@ -398,6 +403,37 @@ void WadIO::WriteDirectory()
   this->SafeWrite(&dir_start, sizeof(dir_start));
 
   this->directory_written = true;
+}
+
+//
+// MD5 checksum support
+//
+
+void WadIO::MD5_Init()
+{
+  this->md5_ctx = new MD5Context();
+  this->md5_string.clear();
+  MD5Init(this->md5_ctx);
+}
+
+void WadIO::MD5_UpdateLump(size_t lump_index)
+{
+  const auto lump = this->ReadLump<byte>(lump_index);
+  MD5Update(this->md5_ctx, lump.data(), static_cast<uint32_t>(lump.size()));
+}
+
+[[nodiscard]]
+const char *WadIO::MD5_Finish()
+{
+  MD5Final(this->md5_digest, this->md5_ctx);
+  delete this->md5_ctx;
+
+  for (const auto b : this->md5_digest)
+  {
+    this->md5_string.append(std::format("{:02x}", b));
+  }
+
+  return this->md5_string.c_str();
 }
 
 //

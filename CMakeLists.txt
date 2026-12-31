@@ -60,6 +60,17 @@ FetchContent_MakeAvailable(zlib-ng)
 
 add_subdirectory(library/scanner SYSTEM)
 
+add_library(md5 STATIC)
+
+target_include_directories(md5 PUBLIC library/md5)
+
+target_sources(md5
+  PRIVATE
+    library/md5/md5.c
+  PUBLIC FILE_SET HEADERS FILES
+    library/md5/md5.h
+)
+
 add_executable(${PROJECT_NAME}
   src/blockmap.cpp
   src/bsp.cpp
@@ -191,6 +202,7 @@ _checked_add_compile_option(-Wold-style-cast)
 find_package(Threads REQUIRED)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+  md5
   scanner
   zlib-ng::zlib
   Threads::Threads
@@ -198,7 +210,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 # Actually apply the collected COMMON_COMPILE_OPTIONS / COMMON_LINK_OPTIONS.
 # Must come after every _checked_add_* call and after the targets exist.
-target_settings(${PROJECT_NAME} scanner)
+target_settings(${PROJECT_NAME} scanner md5)
 target_errors(${PROJECT_NAME})
 
 if(ENABLE_LTO)
