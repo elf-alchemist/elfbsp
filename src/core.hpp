@@ -266,6 +266,12 @@ constexpr short_angle_t DegreesToShortBAM(const double x)
   return static_cast<short_angle_t>(static_cast<long_angle_t>(LONG_ANGLE_1 * x) >> FRACBITS);
 }
 
+template<typename T>
+constexpr auto Index(T value)
+{
+    return static_cast<std::underlying_type_t<T>>(value);
+}
+
 //------------------------------------------------------------------------
 // STRING STUFF
 //------------------------------------------------------------------------
