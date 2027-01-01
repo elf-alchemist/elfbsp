@@ -61,9 +61,7 @@ FetchContent_MakeAvailable(zlib-ng)
 add_subdirectory(library/scanner SYSTEM)
 
 add_library(md5 STATIC)
-
 target_include_directories(md5 PUBLIC library/md5)
-
 target_sources(md5
   PRIVATE
     library/md5/md5.c
@@ -71,24 +69,27 @@ target_sources(md5
     library/md5/md5.h
 )
 
-add_executable(${PROJECT_NAME}
-  src/blockmap.cpp
-  src/bsp.cpp
-  src/dlight.cpp
-  src/info.cpp
-  src/level.cpp
-  src/local.cpp
-  src/main.cpp
-  src/math.cpp
-  src/misc.cpp
-  src/node.cpp
-  src/polyobj.cpp
-  src/pvs.cpp
-  src/reject.cpp
-  src/thread.cpp
-  src/udmf.cpp
-  src/vis.cpp
-  src/wad.cpp
+add_executable(${PROJECT_NAME})
+target_include_directories(${PROJECT_NAME} PRIVATE src)
+target_sources(${PROJECT_NAME}
+  PRIVATE
+    src/blockmap.cpp
+    src/bsp.cpp
+    src/dlight.cpp
+    src/info.cpp
+    src/level.cpp
+    src/local.cpp
+    src/main.cpp
+    src/math.cpp
+    src/misc.cpp
+    src/node.cpp
+    src/polyobj.cpp
+    src/pvs.cpp
+    src/reject.cpp
+    src/thread.cpp
+    src/udmf.cpp
+    src/vis.cpp
+    src/wad.cpp
 )
 
 string(TOUPPER "${PROJECT_NAME}" PROJECT_TITLE)
